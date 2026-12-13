@@ -21,6 +21,10 @@ El repositorio es público, pero no contiene ningún nombre: las familias se esc
 
 Conviene hacerlo desde el celular donde tienes WhatsApp.
 
+## Cómo funciona
+
+El sorteo se hace una sola vez, completo, cuando tocas **Realizar sorteo**. Cada link ya lleva su resultado adentro, así que da lo mismo en qué orden o qué día los abran. Cada persona puede volver a abrir el suyo y siempre verá lo mismo.
+
 ## Cuidados
 
 - **Quien tenga un link puede ver ese resultado.** No abras los de los demás ni compartas el archivo descargado, y no lo subas a GitHub.
@@ -29,5 +33,6 @@ Conviene hacerlo desde el celular donde tienes WhatsApp.
 
 ## Probar
 
+- **Ver lo que verán los demás:** botón al final de la página. Muestra la pantalla de un participante con nombres inventados.
 - **Modo prueba:** botón al final de la página. Usa familias inventadas y muestra la tabla completa. Funciona también abriendo el archivo local.
 - **Pruebas automáticas:** `node test.js` (Node 20 o superior, sin instalar nada). Prueba el mismo código que está en `index.html`.

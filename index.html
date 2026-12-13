@@ -29,6 +29,9 @@
   --fila-verde: #CDE9D5;
   --fila-amarilla: #FCE48A;
   --foco: #0B57D0;
+  --noche: #0E2A21;
+  --salir: cubic-bezier(0.23, 1, 0.32, 1);
+  --mover: cubic-bezier(0.77, 0, 0.175, 1);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -121,33 +124,76 @@ input[type="date"] { -webkit-appearance: none; appearance: none; display: block;
 @media (min-width: 34rem) { .acciones { grid-template-columns: 1fr 1.4fr; } }
 .codigo { font-weight: 800; letter-spacing: .08em; }
 
-/* Participante: el papelito doblado */
-body.participante { background: var(--pino); }
+/* Luces: franja superior en todas las pantallas menos el modo prueba */
+.luces { display: flex; height: 64px; overflow: hidden; background: var(--noche); }
+.luces svg { flex: none; width: 200px; height: 64px; margin-right: -1px; }
+.prueba .luces { display: none; }
+
+/* Participante: noche de Navidad */
+body.participante { background: linear-gradient(var(--noche), var(--pino)) fixed; background-color: var(--pino); overflow-x: hidden; }
+body.participante .luces { position: relative; background: none; }
 body.participante main {
-  min-height: 100vh; min-height: 100svh; max-width: 30rem;
-  display: flex; flex-direction: column; justify-content: center; padding-block: 2rem;
+  position: relative; max-width: 30rem;
+  min-height: calc(100vh - 64px); min-height: calc(100svh - 64px);
+  display: flex; flex-direction: column; justify-content: center; padding-block: 1rem 2rem;
 }
-.papelito { perspective: 900px; }
-.papelito :focus-visible { outline-offset: 4px; }
-.cara { background: var(--papel); padding: 2.25rem 1.5rem; text-align: center; }
-.cara.arriba { border-radius: 6px 6px 0 0; }
-.cara.arriba:last-child { border-radius: 6px; }
-.cara h1 { font-size: 2.5rem; }
-.cara .entrada { margin-bottom: 1.5rem; }
-.cara.abajo {
-  border-radius: 0 0 6px 6px;
-  border-top: 2px dashed var(--linea);
-  background: linear-gradient(#E4EBE7, var(--papel) 2.5rem);
-  transform-origin: top; animation: desdoblar .45s cubic-bezier(.2, .7, .3, 1) both;
+body.participante :focus-visible { outline-color: var(--dorado); }
+body.participante .carta :focus-visible { outline-color: var(--foco); }
+
+.escena { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.paisaje { position: absolute; left: 0; bottom: 0; width: 100%; height: 26vh; }
+@media (min-width: 44rem) { .paisaje { height: 45vw; bottom: -22vw; } }
+.copo { position: absolute; top: 0; border-radius: 50%; background: #fff; }
+
+.cerrado { text-align: center; color: #fff; }
+.cerrado h1, .cerrado p, .pie-papelito { text-shadow: 0 0 4px var(--noche), 0 1px 10px var(--noche); }
+.cerrado h1 { font-size: 2.75rem; color: #fff; }
+.regalo { display: block; width: min(15rem, 62vw); margin: 1.75rem auto 1rem; overflow: visible; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.regalo g { transform-box: view-box; }
+.regalo .caja { transform-origin: 110px 200px; }
+.regalo .tapa { transform-origin: 30px 98px; }
+.regalo .brillo { opacity: 0; }
+.cerrado .boton.principal { margin-top: 1.5rem; color: var(--tinta); background: var(--dorado); border-color: var(--dorado); opacity: 1; }
+.cerrado .boton.principal:active { background: #DDB046; }
+
+/* La carta, con borde de bastón de caramelo */
+.carta {
+  padding: 12px; border-radius: 14px; outline: none;
+  background: repeating-linear-gradient(-45deg, var(--baya) 0 14px, #fff 14px 28px);
 }
-@keyframes desdoblar { from { transform: rotateX(-88deg); } to { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .cara.abajo { animation: none; } }
-.tocado { margin-top: .4rem; font-size: 2.75rem; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; color: var(--baya); }
-.detalles { margin: 1.75rem 0 0; padding-top: .5rem; border-top: 2px solid var(--linea); text-align: left; }
-.detalles div { padding: .6rem 0; }
+.carta-papel { padding: 2rem 1.25rem 1.5rem; border-radius: 5px; background: var(--papel); text-align: center; }
+.carta h1 { font-size: 1.6rem; }
+.carta .tocado { margin: .35rem 0 0; font-size: 3rem; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; color: var(--baya); }
+.detalles { margin: 1.5rem 0 0; padding-top: .5rem; border-top: 2px solid var(--linea); text-align: left; }
+.detalles div { padding: .5rem 0; }
 .detalles dt { color: var(--tinta-suave); }
 .detalles dd { margin: 0; font-weight: 700; }
-.pie-papelito { margin-top: 1.5rem; text-align: center; color: #fff; }
+.recordatorio { margin-top: 1.25rem; font-size: 1.1rem; color: var(--tinta-suave); }
+.pie-papelito { margin-top: 1.25rem; text-align: center; color: #fff; }
+.pie-papelito .boton { margin-top: 1rem; text-shadow: none; }
+.confeti { position: fixed; left: 50%; top: 45%; z-index: 2; pointer-events: none; }
+.confeti i { position: absolute; width: 10px; height: 16px; border-radius: 2px; }
+
+/* Solo transform y opacity, para que sea fluido en celulares sencillos. */
+@media (prefers-reduced-motion: no-preference) {
+  .copo { animation: nevar linear infinite; }
+  .participante .luz { animation: titilar 2.8s ease-in-out infinite alternate; }
+  .participante .luz:nth-of-type(even) { animation-delay: -2.8s; }
+  .regalo .caja { animation: inquieto 4.5s var(--mover) 1.2s infinite; }
+  .abriendo .caja { animation: sacudir .35s linear; }
+  .abriendo .tapa { transform: translate(-30px, -120px) rotate(-32deg); opacity: 0; transition: transform .5s var(--salir) .3s, opacity .3s ease .5s; }
+  .abriendo .brillo { opacity: 1; transition: opacity .3s ease .3s; }
+  .carta { animation: salir-carta .5s var(--salir) both; }
+  .carta .tocado { animation: aparecer .45s var(--salir) .22s both; }
+}
+@media (prefers-reduced-motion: reduce) { .carta { animation: fundido .2s ease both; } }
+@keyframes nevar { from { transform: translate3d(0, -12px, 0); } to { transform: translate3d(var(--viento), 102vh, 0); } }
+@keyframes titilar { from { opacity: 1; } to { opacity: .55; } }
+@keyframes inquieto { 0%, 14%, 100% { transform: none; } 3%, 9% { transform: rotate(-2.5deg); } 6%, 12% { transform: rotate(2.5deg); } }
+@keyframes sacudir { 0%, 100% { transform: none; } 20%, 60% { transform: rotate(-4deg); } 40%, 80% { transform: rotate(4deg); } }
+@keyframes salir-carta { from { transform: translateY(70px) scale(.9); opacity: 0; } }
+@keyframes aparecer { from { transform: scale(.9); opacity: 0; } }
+@keyframes fundido { from { opacity: 0; } }
 
 /* Modo prueba */
 .cinta-prueba {
@@ -171,6 +217,22 @@ tr.misma { background: var(--fila-amarilla); }
 <div id="cinta-prueba" class="cinta-prueba" hidden>
   <strong>MODO PRUEBA</strong> Nombres inventados. Esto no es un sorteo real.
 </div>
+
+<!-- Decoración: nieve y paisaje (solo participante) y luces -->
+<div class="escena" id="escena" aria-hidden="true" hidden>
+  <svg class="paisaje" viewBox="0 0 400 180" preserveAspectRatio="xMidYMax slice">
+    <path fill="#2B5C49" d="M0 90 Q90 40 190 84 T400 66 V180 H0Z"/>
+    <g id="pinos">
+      <path fill="#12382B" d="M52 30 L80 76 H66 L90 116 H14 L38 76 H24Z"/>
+      <path fill="#E4EEE9" d="M52 30 L64 50 Q58 46 52 51 Q46 46 40 50Z"/>
+    </g>
+    <use href="#pinos" transform="translate(88 42) scale(.62)"/>
+    <use href="#pinos" transform="translate(292 14) scale(.95)"/>
+    <use href="#pinos" transform="translate(262 46) scale(.58)"/>
+    <path fill="#3A6F5A" d="M0 122 Q120 88 230 122 T400 108 V180 H0Z"/>
+  </svg>
+</div>
+<div class="luces" id="luces" aria-hidden="true"></div>
 
 <main>
   <noscript><p class="aviso error">Esta página necesita JavaScript para funcionar. Actívalo en tu navegador y vuelve a abrirla.</p></noscript>
@@ -219,7 +281,9 @@ tr.misma { background: var(--fila-amarilla); }
 
     <section class="bloque" aria-labelledby="t-prueba">
       <h2 id="t-prueba">¿Quieres ver cómo funciona?</h2>
-      <p>El modo prueba sortea con familias inventadas y muestra la tabla completa.</p>
+      <p>Mira la pantalla que recibirá cada persona, con nombres inventados.</p>
+      <button type="button" class="boton ancho" id="ir-ejemplo" style="margin-top:1rem">Ver lo que verán los demás</button>
+      <p style="margin-top:1.5rem">El modo prueba sortea con familias inventadas y muestra la tabla completa.</p>
       <button type="button" class="boton ancho" id="ir-prueba" style="margin-top:1rem">Abrir modo prueba</button>
     </section>
   </div>
@@ -245,7 +309,7 @@ tr.misma { background: var(--fila-amarilla); }
 
     <section class="bloque" aria-labelledby="t-links">
       <h2 id="t-links">Manda a cada persona su link</h2>
-      <p>Cada link muestra el resultado de esa persona, así que no abras los de los demás. Si WhatsApp no se abre, copia el link y pégalo en el chat.</p>
+      <p>El sorteo ya está hecho: cada persona puede abrir su link cuando quiera, en cualquier orden. No abras los de los demás. Si WhatsApp no se abre, copia el link y pégalo en el chat.</p>
       <ul class="links" id="lista-links"></ul>
       <p class="solo-lector" id="estado-copia" role="status"></p>
     </section>
@@ -507,11 +571,29 @@ function crear(etiqueta, atributos, ...hijos) {
 function mostrarVista(nombre, enfocar = true) {
   for (const v of ["organizador", "links", "participante", "prueba"]) $("vista-" + v).hidden = v !== nombre;
   $("cinta-prueba").hidden = nombre !== "prueba";
+  $("escena").hidden = nombre !== "participante";
   document.body.className = nombre;
   window.scrollTo(0, 0);
   const titulo = $("vista-" + nombre).querySelector("h1");
   if (enfocar && titulo) titulo.focus({ preventScroll: true });
 }
+
+// Adornos: se crean una sola vez.
+(() => {
+  const colores = ["#F0C65B", "#E4576B", "#7FD1A5", "#FFF3D6"];
+  const ancho = Math.max(innerWidth, screen.width, screen.height);
+  const tramo = '<svg viewBox="0 0 200 64"><path d="M0 8 Q100 52 200 8" fill="none" stroke="#6B8F7F" stroke-width="2"/>' +
+    [[25, 19], [75, 30], [125, 30], [175, 19]].map(([x, y], i) =>
+      '<g class="luz"><circle cx="' + x + '" cy="' + (y + 9) + '" r="13" fill="' + colores[i] + '" opacity=".22"/>' +
+      '<ellipse cx="' + x + '" cy="' + (y + 9) + '" rx="5.5" ry="8" fill="' + colores[i] + '"/></g>').join("") + "</svg>";
+  $("luces").innerHTML = tramo.repeat(Math.ceil(ancho / 199));
+  for (let i = 0; i < 32; i++) {
+    const tamano = 4 + enteroAlAzar(7), segundos = 9 + enteroAlAzar(10);
+    $("escena").append(crear("span", { class: "copo", style: "left:" + enteroAlAzar(100) + "%;width:" + tamano + "px;height:" + tamano +
+      "px;opacity:" + (0.35 + tamano / 20) + ";--viento:" + (enteroAlAzar(81) - 40) + "px;animation-duration:" + segundos +
+      "s;animation-delay:-" + enteroAlAzar(segundos * 10) / 10 + "s" }));
+  }
+})();
 
 function nombreFamilia(nombre) {
   return /^(la )?familia\b/i.test(nombre) ? nombre : "familia " + nombre;
@@ -794,6 +876,7 @@ const Organizador = (() => {
   $("abrir-mio").addEventListener("click", () => window.open(sorteo.links.find(l => l.id === sorteo.yo).link, "_blank", "noopener"));
   $("nuevo-sorteo").addEventListener("click", volverASortear);
   $("ir-prueba").addEventListener("click", () => { location.hash = "prueba"; });
+  $("ir-ejemplo").addEventListener("click", () => { location.hash = "ejemplo"; });
   window.addEventListener("beforeunload", e => {
     if (sorteo && !sorteo.descargado && !abriendoWhatsApp && !$("vista-links").hidden) e.preventDefault();
   });
@@ -815,31 +898,86 @@ const Participante = (() => {
     return new Date(a, m - 1, d).toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   }
 
+  const REGALO = '<svg class="regalo" viewBox="0 0 220 204" aria-hidden="true"><g class="caja">' +
+    '<ellipse class="brillo" cx="110" cy="92" rx="92" ry="46" fill="#FFE9A8"/>' +
+    '<path fill="#A3243B" d="M32 94 H188 V194 Q188 202 180 202 H40 Q32 202 32 194Z"/>' +
+    '<path fill="#851A2E" d="M32 94 H188 V106 H32Z"/><path fill="#F0C65B" d="M96 94 H124 V202 H96Z"/>' +
+    '<g class="tapa"><path fill="#F0C65B" d="M110 60 C70 62 44 44 54 24 C64 6 100 22 110 60 C120 22 156 6 166 24 C176 44 150 62 110 60Z"/>' +
+    '<path fill="#C99A2E" d="M106 56 C86 54 66 44 70 32 C76 22 98 34 106 56Z M114 56 C134 54 154 44 150 32 C144 22 122 34 114 56Z"/>' +
+    '<rect fill="#B92C45" x="22" y="60" width="176" height="38" rx="6"/><path fill="#F0C65B" d="M96 60 H124 V98 H96Z"/>' +
+    '<rect fill="#D9A93A" x="98" y="48" width="24" height="18" rx="7"/></g></g></svg>';
+  const DURACION_APERTURA = 750;
+  const conMovimiento = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
   function pintarCerrado(r) {
-    $("papelito").replaceChildren(crear("div", { class: "cara arriba" },
+    const boton = crear("button", { type: "button", class: "boton principal" }, "Ver a quién me tocó");
+    const cerrado = crear("div", { class: "cerrado" },
       crear("h1", { tabindex: "-1" }, "Hola " + r.nombre),
-      crear("p", { class: "entrada" }, "Asegúrate de que nadie más esté mirando la pantalla."),
-      crear("button", { type: "button", class: "boton principal", onclick: () => pintarAbierto(r) }, "Ver a quién me tocó")));
+      crear("p", { class: "entrada" }, "Asegúrate de que nadie más esté mirando la pantalla."), boton);
+    cerrado.querySelector("h1").insertAdjacentHTML("afterend", REGALO);
+    const abrir = () => {
+      if (boton.disabled) return;
+      boton.disabled = true;
+      if (!conMovimiento()) return pintarAbierto(r);
+      cerrado.classList.add("abriendo");
+      setTimeout(() => {
+        if (!cerrado.isConnected) return; // se abrió otro link mientras tanto
+        pintarAbierto(r);
+        lanzarConfeti();
+      }, DURACION_APERTURA);
+    };
+    boton.addEventListener("click", abrir);
+    cerrado.querySelector(".regalo").addEventListener("click", abrir); // muchos tocarán el regalo
+    $("papelito").replaceChildren(cerrado);
   }
 
-  // El nombre recién se agrega a la página cuando la persona toca el botón.
+  // El nombre recién se agrega a la página cuando la persona abre el regalo.
   function pintarAbierto(r) {
     const filas = [["Monto máximo", r.monto && textoMonto(r.monto)], ["Fecha", r.fecha && textoFecha(r.fecha)], ["Lugar", r.lugar]]
       .filter(([, valor]) => valor);
-    const resultado = crear("div", { class: "cara abajo", tabindex: "-1", style: "outline:none" },
-      crear("p", {}, "Te tocó regalarle a:"),
+    const carta = crear("div", { class: "carta", tabindex: "-1" }, crear("div", { class: "carta-papel" },
+      crear("h1", {}, "Hola " + r.nombre),
+      crear("p", { class: "entrada" }, "Te tocó regalarle a:"),
       crear("p", { class: "tocado" }, r.persona),
-      crear("p", { class: "suave entrada" }, nombreFamilia(r.personaFamilia)),
+      crear("p", { class: "suave", style: "margin-top:.4rem" }, nombreFamilia(r.personaFamilia)),
       filas.length ? crear("dl", { class: "detalles" },
         ...filas.map(([t, v]) => crear("div", {}, crear("dt", {}, t), crear("dd", {}, v)))) : null,
-      crear("button", { type: "button", class: "boton ancho", style: "margin-top:1.5rem", onclick: () => {
+      crear("p", { class: "recordatorio" }, "Guarda el secreto. Si se te olvida, vuelve a abrir este mismo link."),
+      crear("button", { type: "button", class: "boton ancho", style: "margin-top:1.25rem", onclick: () => {
         pintarCerrado(r);
         $("papelito").querySelector("button").focus();
-      } }, "Ocultar"));
-    $("papelito").replaceChildren(crear("div", { class: "cara arriba" },
-      crear("h1", {}, "Hola " + r.nombre)), resultado);
-    resultado.focus({ preventScroll: true });
-    resultado.scrollIntoView({ block: "nearest" });
+      } }, "Ocultar")));
+    $("papelito").replaceChildren(carta);
+    carta.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+
+  function lanzarConfeti() {
+    const colores = ["#F0C65B", "#E4576B", "#7FD1A5", "#FFFFFF"];
+    const caja = crear("div", { class: "confeti", "aria-hidden": "true" });
+    document.body.append(caja);
+    const vuelos = Array.from({ length: 44 }, (_, i) => {
+      const papel = crear("i", { style: "background:" + colores[i % colores.length] });
+      caja.append(papel);
+      const x = enteroAlAzar(361) - 180, y = -60 - enteroAlAzar(240), giro = enteroAlAzar(900) - 450;
+      return papel.animate([
+        { transform: "translate(0, 0) rotate(0)", opacity: 1, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+        { transform: "translate(" + x + "px, " + y + "px) rotate(" + giro / 2 + "deg)", opacity: 1, offset: .45, easing: "cubic-bezier(0.77, 0, 0.175, 1)" },
+        { transform: "translate(" + x * 1.25 + "px, " + (y + 420) + "px) rotate(" + giro + "deg)", opacity: 0 }
+      ], { duration: 1500 + enteroAlAzar(900), fill: "both" }).finished;
+    });
+    Promise.allSettled(vuelos).then(() => caja.remove());
+  }
+
+  // Misma pantalla con datos inventados, para que quien organiza vea cómo se verá.
+  function mostrarEjemplo() {
+    mostrarVista("participante");
+    $("cinta-prueba").hidden = false;
+    pintarCerrado({ nombre: "Elena", persona: "Hugo", personaFamilia: "Vidal",
+      monto: "15000", fecha: new Date().getFullYear() + "-12-24", lugar: "Casa de la abuela" });
+    $("pie-papelito").replaceChildren(
+      crear("button", { type: "button", class: "boton ancho", onclick: () => { location.hash = ""; } }, "Salir del ejemplo"));
+    $("papelito").querySelector("h1").focus({ preventScroll: true });
   }
 
   async function mostrar(fragmento) {
@@ -853,16 +991,16 @@ const Participante = (() => {
       $("pie-papelito").append("Código del sorteo: ", crear("span", { class: "codigo" }, r.codigo));
     } catch {
       if (location.hash !== fragmento) return;
-      $("papelito").replaceChildren(crear("div", { class: "cara arriba" },
+      $("papelito").replaceChildren(crear("div", { class: "carta" }, crear("div", { class: "carta-papel" },
         crear("h1", { tabindex: "-1" }, "Este link no se puede abrir"),
         crear("p", { class: "entrada" }, crypto.subtle
           ? "Parece que llegó incompleto. Pídele a quien organiza el sorteo que te lo mande de nuevo."
-          : "Este navegador no es compatible. Prueba abriendo el link en Chrome o Safari.")));
+          : "Este navegador no es compatible. Prueba abriendo el link en Chrome o Safari."))));
     }
     $("papelito").querySelector("h1").focus({ preventScroll: true });
   }
 
-  return { mostrar };
+  return { mostrar, mostrarEjemplo };
 })();
 </script>
 
@@ -926,6 +1064,7 @@ const Prueba = (() => {
 function enrutar(evento) {
   const hash = location.hash;
   if (hash === "#prueba") Prueba.mostrar();
+  else if (hash === "#ejemplo") Participante.mostrarEjemplo();
   else if (hash.length > 1) Participante.mostrar(hash);
   else Organizador.mostrar(Boolean(evento));
 }
