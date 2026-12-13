@@ -181,7 +181,7 @@ body.participante .carta :focus-visible { outline-color: var(--foco); }
 /* Solo transform y opacity, para que sea fluido en celulares sencillos. */
 @media (prefers-reduced-motion: no-preference) {
   .copo { animation: nevar linear infinite; }
-  .trineo { margin: 0; animation: volar 15s linear .5s infinite backwards; }
+  .trineo { margin: 0; animation: volar 9s linear infinite; }
   .vaiven { animation: flotar 1.1s ease-in-out infinite alternate; }
   .vaiven:nth-of-type(3) { animation-delay: -.5s; }
   .vaiven:nth-of-type(4) { animation-delay: -.9s; }
@@ -198,8 +198,8 @@ body.participante .carta :focus-visible { outline-color: var(--foco); }
 }
 @media (prefers-reduced-motion: reduce) { .carta { animation: fundido .2s ease both; } }
 @keyframes nevar { from { transform: translate3d(0, -12px, 0); } to { transform: translate3d(var(--viento), 102vh, 0); } }
-/* Cruza en 9 segundos y descansa fuera de la pantalla antes de volver. */
-@keyframes volar { from { transform: translate(-100%, 8px); } 60%, 100% { transform: translate(100vw, -8px); } }
+/* Bucle continuo: apenas sale por la derecha, vuelve a entrar por la izquierda. */
+@keyframes volar { from { transform: translate(-100%, 8px); } to { transform: translate(100vw, -8px); } }
 @keyframes flotar { from { transform: translateY(-2px); } to { transform: translateY(2px); } }
 @keyframes titilar { from { opacity: 1; } to { opacity: .55; } }
 @keyframes inquieto { 0%, 14%, 100% { transform: none; } 3%, 9% { transform: rotate(-2.5deg); } 6%, 12% { transform: rotate(2.5deg); } }
