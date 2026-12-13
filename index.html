@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amigo secreto</title>
+<meta name="description" content="Sorteo de amigo secreto para la familia.">
+<meta property="og:title" content="Amigo secreto familiar">
+<meta property="og:description" content="Ábrelo cuando estés solo/a.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1E4A38">
+<!-- La página no puede conectarse a ningún servidor: el navegador bloquea cualquier intento. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎁%3C/text%3E%3C/svg%3E">
+<style>
+:root {
+  --pino: #1E4A38;
+  --pino-hondo: #163A2B;
+  --baya: #A3243B;
+  --baya-honda: #851A2E;
+  --nieve: #EAF0EC;
+  --papel: #FFFFFF;
+  --tinta: #17251E;
+  --tinta-suave: #46584E;
+  --linea: #B9C8BF;
+  --borde-campo: #6B7F74;
+  --dorado: #F0C65B;
+  --fila-verde: #CDE9D5;
+  --fila-amarilla: #FCE48A;
+  --foco: #0B57D0;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--nieve);
+  color: var(--tinta);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  font-size: 1.25rem;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+main { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+h1, h2, h3 { line-height: 1.15; margin: 0; text-wrap: balance; }
+h1 { font-size: 2.25rem; font-weight: 800; letter-spacing: -.02em; color: var(--pino); }
+h2 { font-size: 1.6rem; font-weight: 750; color: var(--pino); }
+h1:focus, h2:focus { outline: none; }
+p { margin: 0; }
+:focus-visible { outline: 4px solid var(--foco); outline-offset: 3px; }
+
+.bloque { margin-top: 2.75rem; }
+.bloque > h2 + p { margin-top: .4rem; }
+.entrada { margin-top: .6rem; }
+.suave { color: var(--tinta-suave); }
+.solo-lector {
+  position: absolute; width: 1px; height: 1px; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+
+/* Campos */
+.campo { display: block; margin-top: 1.1rem; }
+.campo > span { display: block; font-weight: 650; margin-bottom: .35rem; }
+input, select {
+  width: 100%; min-height: 3.5rem; padding: .5rem .85rem;
+  font: inherit; color: var(--tinta); background: var(--papel);
+  border: 2px solid var(--borde-campo); border-radius: 8px;
+}
+input[type="date"] { -webkit-appearance: none; appearance: none; display: block; text-align: left; }
+
+/* Botones */
+.boton {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 3.5rem; padding: .6rem 1.2rem;
+  font: inherit; font-weight: 700; line-height: 1.2; text-align: center; text-decoration: none;
+  color: var(--pino); background: var(--papel);
+  border: 2px solid var(--pino); border-radius: 10px;
+  cursor: pointer; touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.boton:active { background: #DCE7E0; }
+.boton.lleno { color: #fff; background: var(--pino); }
+.boton.lleno:active { background: var(--pino-hondo); }
+.boton.principal {
+  width: 100%; min-height: 4.5rem; font-size: 1.45rem;
+  color: #fff; background: var(--baya); border-color: var(--baya);
+}
+.boton.principal:active { background: var(--baya-honda); }
+.boton.ancho { width: 100%; }
+.boton.discreto {
+  padding-inline: .6rem; background: none; border-color: transparent;
+  color: var(--baya); font-weight: 650; text-decoration: underline; text-underline-offset: .2em;
+}
+.boton:disabled { opacity: .6; cursor: wait; }
+
+/* Familias */
+.familia { margin-top: 1.25rem; background: var(--papel); border-radius: 8px; overflow: hidden; }
+.familia-cabeza { padding: .9rem 1rem 1.1rem; background: var(--pino); color: #fff; }
+.familia-cabeza .campo { margin: 0; }
+.familia-cabeza input { border-color: #fff; font-weight: 700; }
+.familia-cabeza :focus-visible { outline-color: var(--dorado); }
+.personas { list-style: none; margin: 0; padding: .6rem 1rem 0; }
+.personas li { display: flex; gap: .25rem; align-items: center; padding: .35rem 0; }
+.personas input { flex: 1; min-width: 0; }
+.familia-pie { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; padding: .6rem 1rem 1rem; }
+
+/* Avisos */
+.aviso { padding: 1rem 1.1rem; border-radius: 8px; background: var(--papel); border: 2px solid var(--pino); }
+.aviso + .boton { margin-top: 1rem; }
+.aviso.atencion { background: #FFF6D6; border-color: #8A6500; }
+.aviso.error { background: #FDECEE; border-color: var(--baya); margin-top: 1rem; }
+.aviso strong { display: block; }
+
+/* Lista de links */
+.links { list-style: none; margin: 1rem 0 0; padding: 0; background: var(--papel); border-radius: 8px; }
+.links li { padding: 1.1rem 1rem; border-top: 2px solid var(--nieve); }
+.links li:first-child { border-top: 0; }
+.links .nombre { font-weight: 750; font-size: 1.4rem; line-height: 1.2; }
+.acciones { display: grid; gap: .6rem; margin-top: .75rem; }
+@media (min-width: 34rem) { .acciones { grid-template-columns: 1fr 1.4fr; } }
+.codigo { font-weight: 800; letter-spacing: .08em; }
+
+/* Participante: el papelito doblado */
+body.participante { background: var(--pino); }
+body.participante main {
+  min-height: 100vh; min-height: 100svh; max-width: 30rem;
+  display: flex; flex-direction: column; justify-content: center; padding-block: 2rem;
+}
+.papelito { perspective: 900px; }
+.papelito :focus-visible { outline-offset: 4px; }
+.cara { background: var(--papel); padding: 2.25rem 1.5rem; text-align: center; }
+.cara.arriba { border-radius: 6px 6px 0 0; }
+.cara.arriba:last-child { border-radius: 6px; }
+.cara h1 { font-size: 2.5rem; }
+.cara .entrada { margin-bottom: 1.5rem; }
+.cara.abajo {
+  border-radius: 0 0 6px 6px;
+  border-top: 2px dashed var(--linea);
+  background: linear-gradient(#E4EBE7, var(--papel) 2.5rem);
+  transform-origin: top; animation: desdoblar .45s cubic-bezier(.2, .7, .3, 1) both;
+}
+@keyframes desdoblar { from { transform: rotateX(-88deg); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cara.abajo { animation: none; } }
+.tocado { margin-top: .4rem; font-size: 2.75rem; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; color: var(--baya); }
+.detalles { margin: 1.75rem 0 0; padding-top: .5rem; border-top: 2px solid var(--linea); text-align: left; }
+.detalles div { padding: .6rem 0; }
+.detalles dt { color: var(--tinta-suave); }
+.detalles dd { margin: 0; font-weight: 700; }
+.pie-papelito { margin-top: 1.5rem; text-align: center; color: #fff; }
+
+/* Modo prueba */
+.cinta-prueba {
+  position: sticky; top: 0; z-index: 1; padding: .8rem 1rem; text-align: center;
+  background: var(--dorado); color: var(--tinta); border-bottom: 4px solid var(--tinta);
+}
+.cinta-prueba strong { display: block; font-size: 2rem; font-weight: 900; line-height: 1.1; }
+.casos { display: grid; gap: .6rem; margin-top: 1rem; }
+.casos .boton[aria-pressed="true"] { color: #fff; background: var(--pino); }
+.tabla-caja { margin-top: 1rem; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 1.1rem; }
+caption { text-align: left; padding-bottom: .5rem; }
+th, td { padding: .6rem .5rem; text-align: left; vertical-align: top; border-bottom: 2px solid var(--nieve); }
+td small { display: block; font-size: 1rem; }
+tr.otra { background: var(--fila-verde); }
+tr.misma { background: var(--fila-amarilla); }
+</style>
+</head>
+<body>
+
+<div id="cinta-prueba" class="cinta-prueba" hidden>
+  <strong>MODO PRUEBA</strong> Nombres inventados. Esto no es un sorteo real.
+</div>
+
+<main>
+  <noscript><p class="aviso error">Esta página necesita JavaScript para funcionar. Actívalo en tu navegador y vuelve a abrirla.</p></noscript>
+
+  <!-- 1. Organizador -->
+  <div id="vista-organizador" hidden>
+    <h1 tabindex="-1">Amigo secreto</h1>
+    <p class="entrada">Anota a las familias, haz el sorteo y mándale a cada persona su link. Los resultados no se muestran en esta pantalla, ni siquiera a ti.</p>
+
+    <div id="aviso-archivo" class="aviso atencion entrada" hidden>
+      <strong>Estás viendo el archivo en tu computador.</strong>
+      Para hacer el sorteo real, abre la página publicada en internet. Desde aquí los links no les funcionarían a los demás. El modo prueba sí funciona.
+    </div>
+
+    <section class="bloque" aria-labelledby="t-familias">
+      <h2 id="t-familias">Familias</h2>
+      <p class="suave">Se guardan solo en este dispositivo.</p>
+      <div id="familias"></div>
+      <button type="button" class="boton ancho" id="agregar-familia" style="margin-top:1.25rem">Agregar otra familia</button>
+    </section>
+
+    <section class="bloque" aria-labelledby="t-yo">
+      <h2 id="t-yo">¿Quién eres tú?</h2>
+      <p class="suave" id="ayuda-yo">Así sabremos cuál es tu link.</p>
+      <label class="campo"><span class="solo-lector">¿Quién eres tú?</span>
+        <select id="yo" aria-describedby="ayuda-yo"></select></label>
+    </section>
+
+    <section class="bloque" aria-labelledby="t-detalles">
+      <h2 id="t-detalles">Datos del intercambio</h2>
+      <p class="suave">Son opcionales. Si los llenas, cada persona los verá en su link.</p>
+      <label class="campo"><span>Monto máximo del regalo</span>
+        <input id="monto" type="text" maxlength="30" autocomplete="off" placeholder="Por ejemplo: $15.000"></label>
+      <label class="campo"><span>Fecha</span>
+        <input id="fecha" type="date"></label>
+      <label class="campo"><span>Lugar</span>
+        <input id="lugar" type="text" maxlength="100" autocomplete="off" placeholder="Por ejemplo: casa de la abuela"></label>
+    </section>
+
+    <section class="bloque" aria-labelledby="t-sorteo">
+      <h2 id="t-sorteo">Sorteo</h2>
+      <p id="aviso-minimo" class="aviso entrada" aria-live="polite"></p>
+      <button type="button" class="boton principal" id="sortear">Realizar sorteo</button>
+      <p id="error-sorteo" class="aviso error" role="alert" hidden></p>
+    </section>
+
+    <section class="bloque" aria-labelledby="t-prueba">
+      <h2 id="t-prueba">¿Quieres ver cómo funciona?</h2>
+      <p>El modo prueba sortea con familias inventadas y muestra la tabla completa.</p>
+      <button type="button" class="boton ancho" id="ir-prueba" style="margin-top:1rem">Abrir modo prueba</button>
+    </section>
+  </div>
+
+  <!-- 2. Links del sorteo -->
+  <div id="vista-links" hidden>
+    <h1 tabindex="-1">Sorteo listo</h1>
+    <p class="aviso entrada" id="resumen"></p>
+    <p class="entrada">Código de este sorteo: <span class="codigo" id="codigo"></span>. Cada persona verá el mismo código en su link.</p>
+    <p id="aviso-local" class="aviso atencion entrada" hidden>Esta es una dirección de prueba en tu computador. Estos links no les funcionarán a otras personas.</p>
+
+    <section class="bloque" aria-labelledby="t-guardar">
+      <h2 id="t-guardar">Guarda la lista</h2>
+      <p>Si cierras esta página sin descargarla, perderás los links y habrá que sortear de nuevo.</p>
+      <button type="button" class="boton lleno ancho" id="descargar" style="margin-top:1rem">Descargar lista de links</button>
+    </section>
+
+    <section class="bloque" id="bloque-mio" aria-labelledby="t-mio">
+      <h2 id="t-mio">Tu link</h2>
+      <p>Ábrelo para comprobar que funciona. Solo verás a quién te tocó a ti.</p>
+      <button type="button" class="boton lleno ancho" id="abrir-mio" style="margin-top:1rem">Abrir mi link</button>
+    </section>
+
+    <section class="bloque" aria-labelledby="t-links">
+      <h2 id="t-links">Manda a cada persona su link</h2>
+      <p>Cada link muestra el resultado de esa persona, así que no abras los de los demás. Si WhatsApp no se abre, copia el link y pégalo en el chat.</p>
+      <ul class="links" id="lista-links"></ul>
+      <p class="solo-lector" id="estado-copia" role="status"></p>
+    </section>
+
+    <section class="bloque">
+      <button type="button" class="boton discreto ancho" id="nuevo-sorteo">Volver y sortear de nuevo</button>
+    </section>
+  </div>
+
+  <!-- 3. Participante -->
+  <div id="vista-participante" hidden>
+    <div class="papelito" id="papelito"></div>
+    <p class="pie-papelito" id="pie-papelito"></p>
+  </div>
+
+  <!-- 4. Modo prueba -->
+  <div id="vista-prueba" hidden>
+    <h1 tabindex="-1">Probar el sorteo</h1>
+    <p class="entrada">Elige un grupo de familias inventadas. Aquí se ven todos los resultados y no se crea ningún link.</p>
+    <div class="casos" id="casos" role="group" aria-label="Grupos de ejemplo"></div>
+    <section class="bloque" aria-labelledby="t-caso">
+      <h2 id="t-caso"></h2>
+      <div id="familias-prueba" class="entrada"></div>
+      <p class="aviso entrada" id="minimo-prueba"></p>
+      <button type="button" class="boton principal" id="repetir-prueba" style="margin-top:1rem">Sortear otra vez</button>
+      <p class="aviso entrada" id="resumen-prueba" role="status"></p>
+      <div class="tabla-caja" id="tabla-prueba"></div>
+    </section>
+    <section class="bloque">
+      <button type="button" class="boton ancho" id="salir-prueba">Salir del modo prueba</button>
+    </section>
+  </div>
+</main>
+
+<!-- =====================================================================
+     MOTOR: sorteo, validación y cifrado. No toca la pantalla.
+     test.js extrae y prueba este mismo bloque.
+     Participante = { id, nombre, familiaId, familia }
+     Asignación   = arreglo donde asignacion[i] = j  (i le regala a j)
+     ===================================================================== -->
+<script id="motor">
+"use strict";
+
+const MIN_PARTICIPANTES = 3;
+
+/* ---------- Azar ---------- */
+
+// Entero uniforme en [0, n). Descarta los valores sobrantes para no sesgar el módulo.
+function enteroAlAzar(n) {
+  const limite = Math.floor(0x100000000 / n) * n;
+  const caja = new Uint32Array(1);
+  do { crypto.getRandomValues(caja); } while (caja[0] >= limite);
+  return caja[0] % n;
+}
+
+// Fisher-Yates sobre una copia.
+function desordenar(lista) {
+  const copia = lista.slice();
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = enteroAlAzar(i + 1);
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia;
+}
+
+// Sin letras ni números que se confundan al leerlos en voz alta (0/O, 1/I/L, 5/S, 2/Z).
+function codigoAlAzar() {
+  const letras = "ABCDEFGHJKMNPQRTUVWXY346789";
+  return Array.from({ length: 4 }, () => letras[enteroAlAzar(letras.length)]).join("");
+}
+
+/* ---------- Sorteo ---------- */
+
+// Fuera de la familia más grande (g) hay n − g personas, así que solo esa cantidad
+// de sus integrantes puede regalar hacia afuera. Quedan g − (n − g) = 2g − n.
+function minimoMismaFamilia(participantes) {
+  const tamanos = new Map();
+  for (const p of participantes) tamanos.set(p.familiaId, (tamanos.get(p.familiaId) || 0) + 1);
+  const g = Math.max(0, ...tamanos.values());
+  return Math.max(0, 2 * g - participantes.length);
+}
+
+// Algoritmo húngaro con potenciales, O(n³). Recibe una matriz cuadrada de costos
+// finitos y devuelve, para cada fila, la columna que le toca con costo total mínimo.
+function hungaro(costos) {
+  const n = costos.length;
+  const u = new Array(n + 1).fill(0);        // potencial de filas
+  const v = new Array(n + 1).fill(0);        // potencial de columnas
+  const filaDe = new Array(n + 1).fill(0);   // fila asignada a cada columna (0 = libre)
+  const previa = new Array(n + 1).fill(0);
+  for (let i = 1; i <= n; i++) {
+    filaDe[0] = i;
+    let j0 = 0;
+    const minimo = new Array(n + 1).fill(Infinity);
+    const usada = new Array(n + 1).fill(false);
+    do {
+      usada[j0] = true;
+      const i0 = filaDe[j0];
+      let delta = Infinity, j1 = 0;
+      for (let j = 1; j <= n; j++) {
+        if (usada[j]) continue;
+        const actual = costos[i0 - 1][j - 1] - u[i0] - v[j];
+        if (actual < minimo[j]) { minimo[j] = actual; previa[j] = j0; }
+        if (minimo[j] < delta) { delta = minimo[j]; j1 = j; }
+      }
+      for (let j = 0; j <= n; j++) {
+        if (usada[j]) { u[filaDe[j]] += delta; v[j] -= delta; }
+        else minimo[j] -= delta;
+      }
+      j0 = j1;
+    } while (filaDe[j0] !== 0);
+    do { const j1 = previa[j0]; filaDe[j0] = filaDe[j1]; j0 = j1; } while (j0);
+  }
+  const resultado = new Array(n);
+  for (let j = 1; j <= n; j++) resultado[filaDe[j] - 1] = j - 1;
+  return resultado;
+}
+
+function sortear(participantes) {
+  if (participantes.length < MIN_PARTICIPANTES) {
+    throw new Error("Se necesitan al menos " + MIN_PARTICIPANTES + " personas para el sorteo.");
+  }
+  const MISMA_FAMILIA = 1;
+  const PROHIBIDO = 1e6; // finito: con Infinity los potenciales darían NaN
+  const indices = participantes.map((_, i) => i);
+  const dan = desordenar(indices);
+  const reciben = desordenar(indices);
+  const costos = dan.map(a => reciben.map(b =>
+    a === b ? PROHIBIDO
+      : participantes[a].familiaId === participantes[b].familiaId ? MISMA_FAMILIA : 0));
+  const asignacion = new Array(participantes.length);
+  hungaro(costos).forEach((columna, fila) => { asignacion[dan[fila]] = reciben[columna]; });
+  return asignacion;
+}
+
+// Revisa el resultado desde cero, sin confiar en el algoritmo.
+// Los mensajes no llevan nombres, para no revelar nada.
+function validar(participantes, asignacion) {
+  const n = participantes.length;
+  const errores = [];
+  const recibidos = new Array(n).fill(0);
+  let misma = 0, aSiMismo = 0, invalidos = 0;
+  for (let i = 0; i < n; i++) {
+    const j = asignacion[i];
+    if (!Number.isInteger(j) || j < 0 || j >= n) { invalidos++; continue; }
+    recibidos[j]++;
+    if (participantes[i].id === participantes[j].id) aSiMismo++;
+    else if (participantes[i].familiaId === participantes[j].familiaId) misma++;
+  }
+  const minimo = minimoMismaFamilia(participantes);
+  if (n < MIN_PARTICIPANTES) errores.push("Hay menos de " + MIN_PARTICIPANTES + " personas.");
+  if (asignacion.length !== n || invalidos) errores.push("Alguien quedó sin regalar.");
+  if (aSiMismo) errores.push("Alguien se sacó a sí mismo.");
+  if (recibidos.some(r => r !== 1)) errores.push("No todos reciben exactamente un regalo.");
+  if (misma !== minimo) errores.push("Hay " + misma + " asignaciones dentro de la misma familia y deberían ser " + minimo + ".");
+  return { ok: errores.length === 0, errores, n, misma, minimo };
+}
+
+/* ---------- Cifrado de los links ---------- */
+
+const LARGO_CLAVE = 16, LARGO_IV = 12, BLOQUE = 64;
+const PREFIJO = "#s1-", FINAL = "-fin"; // el final permite detectar links cortados
+
+function aTextoUrl(bytes) {
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function aBytes(texto) {
+  return Uint8Array.from(atob(texto.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+}
+
+// Contenido = 2 bytes con el largo + JSON + ceros hasta completar `tamano`.
+async function cifrar(json, tamano) {
+  const claro = new Uint8Array(tamano);
+  new DataView(claro.buffer).setUint16(0, json.length);
+  claro.set(json, 2);
+  const clave = crypto.getRandomValues(new Uint8Array(LARGO_CLAVE));
+  const iv = crypto.getRandomValues(new Uint8Array(LARGO_IV));
+  const llave = await crypto.subtle.importKey("raw", clave, "AES-GCM", false, ["encrypt"]);
+  const cifrado = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, llave, claro));
+  const todo = new Uint8Array(LARGO_CLAVE + LARGO_IV + cifrado.length);
+  todo.set(clave, 0);
+  todo.set(iv, LARGO_CLAVE);
+  todo.set(cifrado, LARGO_CLAVE + LARGO_IV);
+  return PREFIJO + aTextoUrl(todo) + FINAL;
+}
+
+// Lanza un error si el link está cortado o alterado.
+async function abrirFragmento(fragmento) {
+  if (!fragmento.startsWith(PREFIJO) || !fragmento.endsWith(FINAL)) throw new Error("Link incompleto");
+  const todo = aBytes(fragmento.slice(PREFIJO.length, -FINAL.length));
+  const clave = todo.slice(0, LARGO_CLAVE);
+  const iv = todo.slice(LARGO_CLAVE, LARGO_CLAVE + LARGO_IV);
+  const llave = await crypto.subtle.importKey("raw", clave, "AES-GCM", false, ["decrypt"]);
+  const claro = new Uint8Array(await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv }, llave, todo.slice(LARGO_CLAVE + LARGO_IV)));
+  const largo = new DataView(claro.buffer).getUint16(0);
+  const [nombre, familia, persona, personaFamilia, monto, fecha, lugar, codigo] =
+    JSON.parse(new TextDecoder().decode(claro.slice(2, 2 + largo)));
+  return { nombre, familia, persona, personaFamilia, monto, fecha, lugar, codigo };
+}
+
+// Crea un link por persona y comprueba que cada uno se abra bien antes de entregarlos.
+// Todos miden lo mismo: si no, un link más largo delataría un nombre más largo.
+async function crearLinks(participantes, asignacion, detalles, codigo, base) {
+  const textos = participantes.map((da, i) => {
+    const recibe = participantes[asignacion[i]];
+    return JSON.stringify([da.nombre, da.familia, recibe.nombre, recibe.familia,
+      detalles.monto, detalles.fecha, detalles.lugar, codigo]);
+  });
+  const datos = textos.map(t => new TextEncoder().encode(t));
+  const tamano = Math.ceil((2 + Math.max(...datos.map(d => d.length))) / BLOQUE) * BLOQUE;
+  const links = [];
+  for (let i = 0; i < datos.length; i++) {
+    const fragmento = await cifrar(datos[i], tamano);
+    const leido = await abrirFragmento(fragmento);
+    if (JSON.stringify(Object.values(leido)) !== textos[i]) throw new Error("Un link no se pudo comprobar.");
+    links.push({ id: participantes[i].id, nombre: participantes[i].nombre,
+      familia: participantes[i].familia, link: base + fragmento });
+  }
+  return links;
+}
+
+/* ---------- Textos ---------- */
+
+function textoMinimo(x) {
+  if (x === 0) return "Nadie tendrá que regalarle a su propia familia.";
+  return "Con estas familias, al menos " + x + (x === 1 ? " persona tendrá" : " personas tendrán") +
+    " que regalarle a alguien de su propia familia.";
+}
+
+function textoResumen(informe) {
+  return "✅ Sorteo válido: " + informe.n + " participantes, nadie se sacó a sí mismo, cada uno da y recibe un regalo. " +
+    "Asignaciones dentro de la misma familia: " + informe.misma +
+    " (el mínimo posible con estas familias era " + informe.minimo + ").";
+}
+
+function mensajeWhatsApp(nombre, link) {
+  return "Hola " + nombre + "! 🎄 Este es tu link del amigo secreto familiar. " +
+    "Ábrelo cuando estés solo/a, no se lo muestres a nadie 🤫 " + link;
+}
+</script>
+
+<!-- Utilidades de pantalla compartidas -->
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+// Crea elementos siempre con texto plano: un nombre nunca se interpreta como HTML.
+function crear(etiqueta, atributos, ...hijos) {
+  const el = document.createElement(etiqueta);
+  for (const [clave, valor] of Object.entries(atributos || {})) {
+    if (clave.startsWith("on")) el.addEventListener(clave.slice(2), valor);
+    else if (valor !== false && valor != null) el.setAttribute(clave, valor === true ? "" : valor);
+  }
+  el.append(...hijos.filter(h => h != null));
+  return el;
+}
+
+function mostrarVista(nombre, enfocar = true) {
+  for (const v of ["organizador", "links", "participante", "prueba"]) $("vista-" + v).hidden = v !== nombre;
+  $("cinta-prueba").hidden = nombre !== "prueba";
+  document.body.className = nombre;
+  window.scrollTo(0, 0);
+  const titulo = $("vista-" + nombre).querySelector("h1");
+  if (enfocar && titulo) titulo.focus({ preventScroll: true });
+}
+
+function nombreFamilia(nombre) {
+  return /^(la )?familia\b/i.test(nombre) ? nombre : "familia " + nombre;
+}
+</script>
+
+<!-- Organizador y links -->
+<script>
+"use strict";
+const Organizador = (() => {
+  const CLAVE_DATOS = "amigo-secreto-familias";  // localStorage: solo lo que se escribió en el formulario
+  const CLAVE_LINKS = "amigo-secreto-links";     // sessionStorage: solo nombres y links cifrados
+  const ES_ARCHIVO = location.protocol === "file:";
+  const ES_LOCAL = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+
+  const nuevoId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, "0")).join("");
+  const nuevaPersona = () => ({ id: nuevoId(), nombre: "" });
+  const nuevaFamilia = () => ({ id: nuevoId(), nombre: "", personas: [nuevaPersona(), nuevaPersona()] });
+
+  let datos = leerDatos();
+  let sorteo = leerSorteo();
+  let abriendoWhatsApp = false;
+
+  function leerDatos() {
+    const inicial = { familias: [nuevaFamilia()], yo: "", monto: "", fecha: "", lugar: "" };
+    try {
+      const guardado = JSON.parse(localStorage.getItem(CLAVE_DATOS));
+      return guardado && Array.isArray(guardado.familias) ? { ...inicial, ...guardado } : inicial;
+    } catch { return inicial; }
+  }
+  function guardarDatos() {
+    try { localStorage.setItem(CLAVE_DATOS, JSON.stringify(datos)); } catch { /* sin espacio o modo privado */ }
+  }
+  function leerSorteo() {
+    try {
+      const s = JSON.parse(sessionStorage.getItem(CLAVE_LINKS));
+      return s && Array.isArray(s.links) ? s : null;
+    } catch { return null; }
+  }
+  function guardarSorteo() {
+    try {
+      if (sorteo) sessionStorage.setItem(CLAVE_LINKS, JSON.stringify(sorteo));
+      else sessionStorage.removeItem(CLAVE_LINKS);
+    } catch { /* queda la descarga */ }
+  }
+
+  const limpio = texto => texto.trim().replace(/\s+/g, " ");
+  const comparable = texto => limpio(texto).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+  // Las filas vacías no cuentan.
+  function participantes() {
+    return datos.familias.flatMap(f => f.personas.filter(p => limpio(p.nombre))
+      .map(p => ({ id: p.id, nombre: limpio(p.nombre), familiaId: f.id, familia: limpio(f.nombre) })));
+  }
+
+  /* ---------- Formulario ---------- */
+
+  function pintarFamilias() {
+    $("familias").replaceChildren(...datos.familias.map((familia, indice) => {
+      const nombreVisible = limpio(familia.nombre) || "familia " + (indice + 1);
+      return crear("section", { class: "familia", "aria-label": "Familia " + (indice + 1) },
+        crear("div", { class: "familia-cabeza" },
+          crear("label", { class: "campo" }, crear("span", {}, "Nombre de la familia"),
+            campoTexto("f-" + familia.id, familia.nombre, valor => { familia.nombre = valor; },
+              () => enfocarPersona(familia, 0)))),
+        crear("ul", { class: "personas" }, ...familia.personas.map((persona, i) =>
+          crear("li", {},
+            crear("label", { class: "solo-lector", for: "p-" + persona.id }, "Integrante " + (i + 1) + " de " + nombreVisible),
+            campoTexto("p-" + persona.id, persona.nombre, valor => { persona.nombre = valor; },
+              () => enfocarPersona(familia, i + 1), "Nombre"),
+            crear("button", { type: "button", class: "boton discreto",
+              "aria-label": "Quitar a " + (limpio(persona.nombre) || "integrante " + (i + 1)),
+              onclick: () => quitarPersona(familia, persona) }, "Quitar")))),
+        crear("div", { class: "familia-pie" },
+          crear("button", { type: "button", class: "boton", onclick: () => enfocarPersona(familia, familia.personas.length) }, "Agregar persona"),
+          crear("button", { type: "button", class: "boton discreto",
+            "aria-label": "Eliminar familia " + limpio(familia.nombre), onclick: () => eliminarFamilia(familia) }, "Eliminar familia")));
+    }));
+    actualizar();
+  }
+
+  function campoTexto(id, valor, alCambiar, alTerminar, ejemplo) {
+    const campo = crear("input", { id, type: "text", maxlength: 40, autocomplete: "off",
+      autocapitalize: "words", enterkeyhint: "next", placeholder: ejemplo,
+      oninput: () => { alCambiar(campo.value); campo.removeAttribute("aria-invalid"); actualizar(); },
+      onkeydown: e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); alTerminar(); } } });
+    campo.value = valor;
+    return campo;
+  }
+
+  // Va a la persona pedida; si no existe, agrega una fila.
+  function enfocarPersona(familia, i) {
+    if (i >= familia.personas.length) {
+      const ultima = familia.personas[familia.personas.length - 1];
+      if (!ultima || limpio(ultima.nombre)) { familia.personas.push(nuevaPersona()); pintarFamilias(); }
+    }
+    $("p-" + familia.personas[Math.min(i, familia.personas.length - 1)].id).focus();
+  }
+
+  function quitarPersona(familia, persona) {
+    const i = familia.personas.indexOf(persona);
+    familia.personas.splice(i, 1);
+    pintarFamilias();
+    const vecina = familia.personas[Math.min(i, familia.personas.length - 1)];
+    $(vecina ? "p-" + vecina.id : "f-" + familia.id).focus({ preventScroll: true });
+  }
+
+  function eliminarFamilia(familia) {
+    const cuantas = familia.personas.filter(p => limpio(p.nombre)).length;
+    if (cuantas && !confirm("¿Eliminar la familia " + (limpio(familia.nombre) || "sin nombre") + " y sus " + cuantas + " integrantes?")) return;
+    datos.familias.splice(datos.familias.indexOf(familia), 1);
+    pintarFamilias();
+    $("agregar-familia").focus({ preventScroll: true });
+  }
+
+  function pintarSelector(personas) {
+    if (datos.yo !== "no" && !personas.some(p => p.id === datos.yo)) datos.yo = "";
+    $("yo").replaceChildren(
+      crear("option", { value: "" }, "Elige tu nombre"),
+      ...personas.map(p => crear("option", { value: p.id }, p.nombre + (p.familia ? " (" + p.familia + ")" : ""))),
+      crear("option", { value: "no" }, "Solo organizo, no participo"));
+    $("yo").value = datos.yo;
+  }
+
+  function actualizar() {
+    const personas = participantes();
+    const faltan = personas.length < MIN_PARTICIPANTES;
+    const minimo = minimoMismaFamilia(personas);
+    $("aviso-minimo").textContent = faltan
+      ? "Anota al menos " + MIN_PARTICIPANTES + " personas para poder sortear. Hasta ahora hay " + personas.length + "."
+      : textoMinimo(minimo);
+    $("aviso-minimo").classList.toggle("atencion", faltan || minimo > 0);
+    $("error-sorteo").hidden = true;
+    pintarSelector(personas);
+    guardarDatos();
+  }
+
+  /* ---------- Sorteo real ---------- */
+
+  function mostrarError(texto, idCampo) {
+    $("error-sorteo").textContent = texto;
+    $("error-sorteo").hidden = false;
+    const campo = idCampo && $(idCampo);
+    if (campo) { if (campo.tagName === "INPUT") campo.setAttribute("aria-invalid", "true"); campo.focus(); }
+    else $("error-sorteo").scrollIntoView({ block: "center" });
+  }
+
+  // Devuelve [mensaje, id del campo] o null si todo está bien.
+  function problemaEnDatos(personas) {
+    if (personas.length < MIN_PARTICIPANTES) {
+      return ["Se necesitan al menos " + MIN_PARTICIPANTES + " personas para el sorteo. Ahora hay " + personas.length + "."];
+    }
+    const familias = new Map(), nombres = new Set();
+    for (const p of personas) {
+      if (!p.familia) return ["Hay una familia sin nombre. Escríbelo para poder sortear.", "f-" + p.familiaId];
+      const f = comparable(p.familia);
+      if (familias.has(f) && familias.get(f) !== p.familiaId) {
+        return ["Hay dos familias llamadas " + p.familia + ". Júntalas o cambia uno de los nombres.", "f-" + p.familiaId];
+      }
+      familias.set(f, p.familiaId);
+      const clave = p.familiaId + "/" + comparable(p.nombre);
+      if (nombres.has(clave)) {
+        return ["En la familia " + p.familia + " hay dos personas llamadas " + p.nombre + ". Agrega un apellido o apodo para distinguirlas.", "p-" + p.id];
+      }
+      nombres.add(clave);
+    }
+    if (!datos.yo) return ["Elige tu nombre en «¿Quién eres tú?» para saber cuál es tu link.", "yo"];
+    return null;
+  }
+
+  // Aquí la asignación existe solo como variable local: no se guarda, no se muestra
+  // y desaparece al terminar la función. Solo salen los links cifrados.
+  async function realizarSorteo() {
+    if (ES_ARCHIVO) return mostrarError("El sorteo real solo funciona en la página publicada en internet. Desde este archivo los links no les servirían a los demás.");
+    if (!crypto.subtle) return mostrarError("Este navegador no puede proteger los links aquí. Abre la página con una dirección que empiece con https.");
+    const personas = participantes();
+    const problema = problemaEnDatos(personas);
+    if (problema) return mostrarError(...problema);
+
+    $("sortear").disabled = true;
+    try {
+      const asignacion = sortear(personas);
+      const informe = validar(personas, asignacion);
+      if (!informe.ok) throw new Error(informe.errores.join(" "));
+      const codigo = codigoAlAzar();
+      const detalles = { monto: limpio(datos.monto), fecha: datos.fecha, lugar: limpio(datos.lugar) };
+      const links = await crearLinks(personas, asignacion, detalles, codigo, location.href.split(/[?#]/)[0]);
+      sorteo = { codigo, resumen: textoResumen(informe), yo: datos.yo, descargado: false, links };
+      guardarSorteo();
+      mostrarLinks();
+    } catch (error) {
+      mostrarError("El sorteo no pasó la revisión y no se creó ningún link. " + error.message + " Inténtalo otra vez.");
+    } finally {
+      $("sortear").disabled = false;
+    }
+  }
+
+  /* ---------- Lista de links ---------- */
+
+  function mostrarLinks() {
+    $("resumen").textContent = sorteo.resumen;
+    $("codigo").textContent = sorteo.codigo;
+    $("aviso-local").hidden = !ES_LOCAL;
+    $("bloque-mio").hidden = !sorteo.links.some(l => l.id === sorteo.yo);
+    $("lista-links").replaceChildren(...sorteo.links.map(l =>
+      crear("li", {},
+        crear("p", { class: "nombre" }, l.nombre + (l.id === sorteo.yo ? " (tú)" : "")),
+        crear("p", { class: "suave" }, nombreFamilia(l.familia)),
+        crear("div", { class: "acciones" },
+          crear("button", { type: "button", class: "boton", onclick: e => copiar(e.currentTarget, l) },
+            "Copiar link", crear("span", { class: "solo-lector" }, " de " + l.nombre)),
+          // whatsapp:// abre la app directamente; wa.me pasaría el link por una dirección web.
+          crear("a", { class: "boton lleno", href: "whatsapp://send?text=" + encodeURIComponent(mensajeWhatsApp(l.nombre, l.link)),
+            onclick: () => { abriendoWhatsApp = true; setTimeout(() => { abriendoWhatsApp = false; }, 1500); } },
+            "Compartir por WhatsApp", crear("span", { class: "solo-lector" }, " con " + l.nombre))))));
+    mostrarVista("links");
+  }
+
+  async function copiar(boton, l) {
+    let copiado = true;
+    try { await navigator.clipboard.writeText(l.link); }
+    catch {
+      const area = crear("textarea", { readonly: true, style: "position:fixed;top:0;opacity:0" });
+      area.value = l.link;
+      document.body.append(area);
+      area.select();
+      copiado = document.execCommand("copy");
+      area.remove();
+    }
+    if (!copiado) { prompt("Copia este link:", l.link); return; }
+    $("estado-copia").textContent = "Link de " + l.nombre + " copiado";
+    boton.firstChild.data = "Copiado ✓";
+    clearTimeout(boton.espera);
+    boton.espera = setTimeout(() => { boton.firstChild.data = "Copiar link"; }, 2500);
+  }
+
+  function descargar() {
+    const lineas = ["AMIGO SECRETO - Lista de links", "Código del sorteo: " + sorteo.codigo, "",
+      "Cada link muestra el resultado de esa persona. No abras los de los demás.", "",
+      ...sorteo.links.flatMap(l => [l.nombre + " (" + nombreFamilia(l.familia) + ")", l.link, ""])];
+    // El BOM inicial asegura que las tildes se vean bien en cualquier editor.
+    const url = URL.createObjectURL(new Blob(["﻿" + lineas.join("\r\n")], { type: "text/plain;charset=utf-8" }));
+    const enlace = crear("a", { href: url, download: "links-amigo-secreto-" + sorteo.codigo + ".txt" });
+    document.body.append(enlace);
+    enlace.click();
+    enlace.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    sorteo.descargado = true;
+    guardarSorteo();
+  }
+
+  function volverASortear() {
+    if (!confirm("Se borrará esta lista de links. Si ya mandaste alguno, tendrás que mandarles a todos el link nuevo. ¿Continuar?")) return;
+    sorteo = null;
+    guardarSorteo();
+    mostrar();
+  }
+
+  /* ---------- Inicio ---------- */
+
+  function mostrar(enfocar) {
+    if (sorteo) return mostrarLinks();
+    mostrarVista("organizador", enfocar);
+  }
+
+  $("aviso-archivo").hidden = !ES_ARCHIVO;
+  for (const id of ["monto", "fecha", "lugar"]) {
+    $(id).value = datos[id];
+    $(id).addEventListener("input", () => { datos[id] = $(id).value; guardarDatos(); });
+  }
+  $("yo").addEventListener("change", () => { datos.yo = $("yo").value; $("error-sorteo").hidden = true; guardarDatos(); });
+  $("agregar-familia").addEventListener("click", () => {
+    const familia = nuevaFamilia();
+    datos.familias.push(familia);
+    pintarFamilias();
+    $("f-" + familia.id).focus();
+  });
+  $("sortear").addEventListener("click", realizarSorteo);
+  $("descargar").addEventListener("click", descargar);
+  $("abrir-mio").addEventListener("click", () => window.open(sorteo.links.find(l => l.id === sorteo.yo).link, "_blank", "noopener"));
+  $("nuevo-sorteo").addEventListener("click", volverASortear);
+  $("ir-prueba").addEventListener("click", () => { location.hash = "prueba"; });
+  window.addEventListener("beforeunload", e => {
+    if (sorteo && !sorteo.descargado && !abriendoWhatsApp && !$("vista-links").hidden) e.preventDefault();
+  });
+  pintarFamilias();
+
+  return { mostrar };
+})();
+</script>
+
+<!-- Participante -->
+<script>
+"use strict";
+const Participante = (() => {
+  function textoMonto(monto) {
+    return /^\d+$/.test(monto) ? "$" + monto.replace(/\B(?=(\d{3})+$)/g, ".") : monto;
+  }
+  function textoFecha(fecha) {
+    const [a, m, d] = fecha.split("-").map(Number);
+    return new Date(a, m - 1, d).toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  }
+
+  function pintarCerrado(r) {
+    $("papelito").replaceChildren(crear("div", { class: "cara arriba" },
+      crear("h1", { tabindex: "-1" }, "Hola " + r.nombre),
+      crear("p", { class: "entrada" }, "Asegúrate de que nadie más esté mirando la pantalla."),
+      crear("button", { type: "button", class: "boton principal", onclick: () => pintarAbierto(r) }, "Ver a quién me tocó")));
+  }
+
+  // El nombre recién se agrega a la página cuando la persona toca el botón.
+  function pintarAbierto(r) {
+    const filas = [["Monto máximo", r.monto && textoMonto(r.monto)], ["Fecha", r.fecha && textoFecha(r.fecha)], ["Lugar", r.lugar]]
+      .filter(([, valor]) => valor);
+    const resultado = crear("div", { class: "cara abajo", tabindex: "-1", style: "outline:none" },
+      crear("p", {}, "Te tocó regalarle a:"),
+      crear("p", { class: "tocado" }, r.persona),
+      crear("p", { class: "suave entrada" }, nombreFamilia(r.personaFamilia)),
+      filas.length ? crear("dl", { class: "detalles" },
+        ...filas.map(([t, v]) => crear("div", {}, crear("dt", {}, t), crear("dd", {}, v)))) : null,
+      crear("button", { type: "button", class: "boton ancho", style: "margin-top:1.5rem", onclick: () => {
+        pintarCerrado(r);
+        $("papelito").querySelector("button").focus();
+      } }, "Ocultar"));
+    $("papelito").replaceChildren(crear("div", { class: "cara arriba" },
+      crear("h1", {}, "Hola " + r.nombre)), resultado);
+    resultado.focus({ preventScroll: true });
+    resultado.scrollIntoView({ block: "nearest" });
+  }
+
+  async function mostrar(fragmento) {
+    $("papelito").replaceChildren();
+    $("pie-papelito").textContent = "";
+    mostrarVista("participante");
+    try {
+      const r = await abrirFragmento(fragmento);
+      if (location.hash !== fragmento) return;
+      pintarCerrado(r);
+      $("pie-papelito").append("Código del sorteo: ", crear("span", { class: "codigo" }, r.codigo));
+    } catch {
+      if (location.hash !== fragmento) return;
+      $("papelito").replaceChildren(crear("div", { class: "cara arriba" },
+        crear("h1", { tabindex: "-1" }, "Este link no se puede abrir"),
+        crear("p", { class: "entrada" }, crypto.subtle
+          ? "Parece que llegó incompleto. Pídele a quien organiza el sorteo que te lo mande de nuevo."
+          : "Este navegador no es compatible. Prueba abriendo el link en Chrome o Safari.")));
+    }
+    $("papelito").querySelector("h1").focus({ preventScroll: true });
+  }
+
+  return { mostrar };
+})();
+</script>
+
+<!-- Modo prueba: solo usa estas familias fijas. No recibe ni lee datos del formulario y no crea links. -->
+<script>
+"use strict";
+const Prueba = (() => {
+  const CASOS = [
+    { titulo: "Familias parecidas", familias: {
+      "Rojas": ["Elena", "Tomás", "Julia", "Pedro"],
+      "Vidal": ["Marta", "Hugo", "Sofía"],
+      "Lagos": ["Raúl", "Inés", "Bruno", "Clara"] } },
+    { titulo: "Una familia mucho más grande", familias: {
+      "Fuentes": ["Olga", "Mario", "Rosa", "Luis", "Nora", "Iván", "Paula", "Diego"],
+      "Soto": ["Alicia", "Jorge"],
+      "Mena": ["Teresa"] } },
+    { titulo: "Todos de familias distintas", familias: {
+      "Castro": ["Emilia"], "Núñez": ["Andrés"], "Parra": ["Lucía"], "Silva": ["Óscar"], "Tapia": ["Violeta"] } }
+  ];
+  let actual = 0;
+
+  function ejecutar() {
+    const caso = CASOS[actual];
+    const personas = Object.entries(caso.familias).flatMap(([familia, nombres]) =>
+      nombres.map(nombre => ({ id: familia + "/" + nombre, nombre, familiaId: familia, familia })));
+    const asignacion = sortear(personas);
+    const informe = validar(personas, asignacion);
+
+    $("casos").replaceChildren(...CASOS.map((c, i) => crear("button", { type: "button", class: "boton",
+      "aria-pressed": String(i === actual),
+      onclick: () => { actual = i; ejecutar(); $("casos").children[i].focus(); } }, c.titulo)));
+    $("t-caso").textContent = caso.titulo;
+    $("familias-prueba").replaceChildren(...Object.entries(caso.familias).map(([familia, nombres]) =>
+      crear("p", {}, crear("b", {}, familia + ": "), nombres.join(", "))));
+    $("minimo-prueba").textContent = textoMinimo(informe.minimo);
+    $("resumen-prueba").textContent = informe.ok ? textoResumen(informe) : "⚠️ Sorteo inválido. " + informe.errores.join(" ");
+    $("resumen-prueba").classList.toggle("error", !informe.ok);
+    $("tabla-prueba").replaceChildren(crear("table", {},
+      crear("caption", {}, "Verde: le regala a otra familia. Amarillo: le regala a su misma familia."),
+      crear("thead", {}, crear("tr", {}, ...["Regala", "Le toca", "Familia"].map(t => crear("th", { scope: "col" }, t)))),
+      crear("tbody", {}, ...personas.map((da, i) => {
+        const recibe = personas[asignacion[i]];
+        const misma = da.familiaId === recibe.familiaId;
+        return crear("tr", { class: misma ? "misma" : "otra" },
+          crear("td", {}, da.nombre, crear("small", {}, da.familia)),
+          crear("td", {}, recibe.nombre, crear("small", {}, recibe.familia)),
+          crear("td", {}, misma ? "Misma" : "Otra"));
+      }))));
+  }
+
+  $("repetir-prueba").addEventListener("click", ejecutar);
+  $("salir-prueba").addEventListener("click", () => { location.hash = ""; });
+
+  return { mostrar() { ejecutar(); mostrarVista("prueba"); } };
+})();
+</script>
+
+<!-- Navegación según lo que venga después del # -->
+<script>
+"use strict";
+function enrutar(evento) {
+  const hash = location.hash;
+  if (hash === "#prueba") Prueba.mostrar();
+  else if (hash.length > 1) Participante.mostrar(hash);
+  else Organizador.mostrar(Boolean(evento));
+}
+window.addEventListener("hashchange", enrutar);
+enrutar();
+</script>
+</body>
+</html>
