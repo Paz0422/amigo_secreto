@@ -694,7 +694,9 @@ const Registro = (() => {
     // Conjunto con las posiciones de quienes ya abrieron su regalo.
     async vistos(registro) {
       const datos = await pedir("vistos/" + registro);
-      return new Set(datos && datos !== NEGADO ? Object.keys(datos).filter(k => datos[k] === true).map(k => Number(k.slice(1))) : []);
+      return new Set(datos && datos !== NEGADO ? Object.keys(datos)
+        .filter(k => datos[k] === true && /^p(0|[1-9][0-9]{0,2})$/.test(k)) // solo la forma exacta "p3", igual que en las reglas
+        .map(k => Number(k.slice(1))) : []);
     },
     // true si quedó marcado; false si alguien ya lo había abierto en otro celular.
     async marcar(registro, i) {
