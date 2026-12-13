@@ -123,7 +123,7 @@ prueba("El link del grupo le muestra a cada persona su resultado y no revela nad
     .map(([nombre, familia], i) => ({ id: String(i), nombre, familiaId: familia, familia }));
   const detalles = { monto: "15000", fecha: "2026-12-24", lugar: "Casa de la abuela" };
   const asignacion = sortear(personas);
-  const link = await crearLink(personas, asignacion, detalles, "K7F2", "https://ejemplo.cl/");
+  const link = await crearLink(personas, asignacion, detalles, "K7F2", "https://ejemplo.cl/", "REGISTROxxxxxxxxxxxxx1");
   const fragmento = new URL(link).hash;
   const sorteo = await abrirFragmento(fragmento);
   personas.forEach((p, i) => {
@@ -131,15 +131,16 @@ prueba("El link del grupo le muestra a cada persona su resultado y no revela nad
     assert.equal(sorteo.nombres[sorteo.asignacion[i]], personas[asignacion[i]].nombre);
   });
   for (const p of personas) assert.ok(!JSON.stringify(sorteo).includes(p.familia), "La familia viaja en el link");
-  assert.deepEqual([sorteo.codigo, sorteo.monto, sorteo.fecha, sorteo.lugar], ["K7F2", "15000", "2026-12-24", "Casa de la abuela"]);
+  assert.deepEqual([sorteo.codigo, sorteo.monto, sorteo.fecha, sorteo.lugar, sorteo.registro],
+    ["K7F2", "15000", "2026-12-24", "Casa de la abuela", "REGISTROxxxxxxxxxxxxx1"]);
   const decodificado = Buffer.from(fragmento.slice(4, -4), "base64url").toString("utf8");
   for (const p of personas) assert.ok(!link.includes(p.nombre) && !decodificado.includes(p.nombre), "Se lee un nombre en el link");
-  assert.notEqual(await crearLink(personas, asignacion, detalles, "K7F2", "https://ejemplo.cl/"), link, "La clave se repite");
+  assert.notEqual(await crearLink(personas, asignacion, detalles, "K7F2", "https://ejemplo.cl/", "REGISTROxxxxxxxxxxxxx1"), link, "La clave se repite");
   await assert.rejects(abrirFragmento(fragmento.slice(0, -10)), "Aceptó un link cortado");
   const alterado = fragmento.slice(0, 60) + (fragmento[60] === "A" ? "B" : "A") + fragmento.slice(61);
   await assert.rejects(abrirFragmento(alterado), "Aceptó un link alterado");
   const grande = grupo([8, 6, 6, 4]);
-  return "    Largo del link con 24 personas: " + (await crearLink(grande, sortear(grande), detalles, "K7F2", "https://ejemplo.cl/")).length + " caracteres";
+  return "    Largo del link con 24 personas: " + (await crearLink(grande, sortear(grande), detalles, "K7F2", "https://ejemplo.cl/", "REGISTROxxxxxxxxxxxxx1")).length + " caracteres";
 });
 
 prueba("El mensaje de WhatsApp termina con el link", () => {

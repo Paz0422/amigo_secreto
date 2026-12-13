@@ -10,8 +10,8 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#1E4A38">
-<!-- La página no puede conectarse a ningún servidor: el navegador bloquea cualquier intento. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<!-- La página solo puede conectarse a la base de datos de Firebase; el navegador bloquea cualquier otro destino. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://pruebas-a1212-default-rtdb.firebaseio.com https://*.firebaseio.com; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎁%3C/text%3E%3C/svg%3E">
 <style>
 :root {
@@ -115,6 +115,11 @@ input[type="date"] { -webkit-appearance: none; appearance: none; display: block;
 .aviso.error { background: #FDECEE; border-color: var(--baya); margin-top: 1rem; }
 .aviso strong { display: block; }
 
+.vistos-lista { list-style: none; margin: 1rem 0 0; padding: 0; background: var(--papel); border-radius: 8px; }
+.vistos-lista li { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; padding: .8rem 1rem; border-top: 2px solid var(--nieve); }
+.vistos-lista li:first-child { border-top: 0; }
+.vistos-lista .quien { flex: 1; min-width: 8rem; font-weight: 700; }
+.vistos-lista .boton { min-height: 3rem; }
 .pila { display: grid; gap: .75rem; margin-top: 1rem; }
 .codigo { font-weight: 800; letter-spacing: .08em; }
 
@@ -153,6 +158,8 @@ body.participante .carta :focus-visible { outline-color: var(--foco); }
 .nombres { list-style: none; margin: .6rem 0 0; padding: .4rem; border-radius: 10px; background: var(--papel); }
 .nombres li + li { border-top: 2px solid var(--nieve); }
 .nombres .boton { width: 100%; min-height: 3.75rem; justify-content: flex-start; padding-inline: 1rem; text-align: left; border-color: transparent; border-radius: 6px; font-size: 1.35rem; overflow-wrap: anywhere; }
+.nombres .boton:disabled { opacity: 1; cursor: not-allowed; color: var(--tinta-suave); background: #F1F4F2; }
+.nombres .boton:disabled .marca { margin-left: auto; padding-left: .75rem; font-size: 1rem; font-weight: 650; white-space: nowrap; }
 .nombres :focus-visible { outline-color: var(--foco) !important; outline-offset: -2px; }
 .regalo { display: block; width: min(15rem, 62vw, 30vh); margin: 1.75rem auto 1rem; overflow: visible; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .regalo g { transform-box: view-box; }
@@ -304,7 +311,7 @@ tr.misma { background: var(--fila-amarilla); }
     <p class="aviso entrada" id="resumen"></p>
     <p id="aviso-local" class="aviso atencion entrada" hidden>Esta es una dirección de prueba en tu computador. El link no les funcionará a otras personas.</p>
 
-    <section class="bloque" aria-labelledby="t-mandar">
+    <section class="bloque" aria-labelledby="t-mandar" id="bloque-mandar">
       <h2 id="t-mandar">Manda el link al grupo familiar</h2>
       <p>Es el mismo link para todos. Cada persona lo abre cuando quiera y toca su nombre.</p>
       <div class="pila">
@@ -315,18 +322,28 @@ tr.misma { background: var(--fila-amarilla); }
       <p class="solo-lector" id="estado-copia" role="status"></p>
     </section>
 
-    <section class="bloque" aria-labelledby="t-mio">
+    <section class="bloque" aria-labelledby="t-mio" id="bloque-mio">
       <h2 id="t-mio">Mira a quién te tocó</h2>
       <p>Abre el link tú también y toca solo tu nombre.</p>
       <button type="button" class="boton lleno ancho" id="abrir" style="margin-top:1rem">Abrir el link</button>
     </section>
 
-    <section class="bloque" aria-labelledby="t-guardar">
+    <p class="aviso entrada" id="sin-link" hidden>El link ya no está guardado en esta pantalla. Lo tienes en el grupo de WhatsApp o en el archivo que descargaste.</p>
+
+    <section class="bloque" aria-labelledby="t-vistos">
+      <h2 id="t-vistos">¿Quién ya vio su regalo?</h2>
+      <p>Si alguien cambió de celular o su nombre aparece como visto sin haberlo abierto, desbloquéalo para que pueda verlo.</p>
+      <p class="aviso entrada" id="resumen-vistos" role="status"></p>
+      <ul class="vistos-lista" id="vistos-lista"></ul>
+      <button type="button" class="boton ancho" id="actualizar-vistos" style="margin-top:1rem">Actualizar</button>
+    </section>
+
+    <section class="bloque" aria-labelledby="t-guardar" id="bloque-guardar">
       <h2 id="t-guardar">Guarda una copia</h2>
       <p>Si cierras esta página sin haber mandado ni guardado el link, habrá que sortear de nuevo.</p>
       <button type="button" class="boton ancho" id="descargar" style="margin-top:1rem">Descargar el link</button>
-      <p class="entrada">Código de este sorteo: <span class="codigo" id="codigo"></span>. Todos deben ver el mismo código en su pantalla.</p>
     </section>
+    <p class="bloque">Código de este sorteo: <span class="codigo" id="codigo"></span>. Todos deben ver el mismo código en su pantalla.</p>
 
     <section class="bloque">
       <button type="button" class="boton discreto ancho" id="nuevo-sorteo">Volver y sortear de nuevo</button>
@@ -537,7 +554,7 @@ async function cifrar(claro) {
   return PREFIJO + aTextoUrl(todo) + FINAL;
 }
 
-// Devuelve { codigo, monto, fecha, lugar, nombres, asignacion }, donde nombres[i] le regala a nombres[asignacion[i]].
+// Devuelve { codigo, monto, fecha, lugar, nombres, asignacion, registro }, donde nombres[i] le regala a nombres[asignacion[i]].
 // Lanza un error si el link está cortado o alterado.
 async function abrirFragmento(fragmento) {
   if (!fragmento.startsWith(PREFIJO) || !fragmento.endsWith(FINAL)) throw new Error("Link incompleto");
@@ -546,16 +563,17 @@ async function abrirFragmento(fragmento) {
   const claro = new Uint8Array(await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: todo.slice(LARGO_CLAVE, LARGO_CLAVE + LARGO_IV) }, llave, todo.slice(LARGO_CLAVE + LARGO_IV)));
   const finJson = 2 + new DataView(claro.buffer).getUint16(0);
-  const [codigo, monto, fecha, lugar, nombres] = JSON.parse(new TextDecoder().decode(claro.slice(2, finJson)));
-  return { codigo, monto, fecha, lugar, nombres, asignacion: Array.from(claro.slice(finJson)) };
+  const [codigo, monto, fecha, lugar, nombres, registro] = JSON.parse(new TextDecoder().decode(claro.slice(2, finJson)));
+  return { codigo, monto, fecha, lugar, nombres, registro, asignacion: Array.from(claro.slice(finJson)) };
 }
 
 // Contenido = 2 bytes con el largo del JSON + JSON con los nombres + 1 byte por persona con su resultado.
 // Las familias no viajan en el link. Antes de entregarlo, lo abre y lo compara.
-async function crearLink(participantes, asignacion, detalles, codigo, base) {
+// `registro` identifica el sorteo en la base de datos de "ya lo vio".
+async function crearLink(participantes, asignacion, detalles, codigo, base, registro) {
   if (participantes.length > 255) throw new Error("El máximo es de 255 personas.");
   const json = new TextEncoder().encode(JSON.stringify(
-    [codigo, detalles.monto, detalles.fecha, detalles.lugar, participantes.map(p => p.nombre)]));
+    [codigo, detalles.monto, detalles.fecha, detalles.lugar, participantes.map(p => p.nombre), registro]));
   const claro = new Uint8Array(2 + json.length + asignacion.length);
   new DataView(claro.buffer).setUint16(0, json.length);
   claro.set(json, 2);
@@ -563,10 +581,15 @@ async function crearLink(participantes, asignacion, detalles, codigo, base) {
   const fragmento = await cifrar(claro);
 
   const leido = await abrirFragmento(fragmento);
-  const igual = leido.codigo === codigo && leido.nombres.length === participantes.length &&
+  const igual = leido.codigo === codigo && leido.registro === registro && leido.nombres.length === participantes.length &&
     participantes.every((p, i) => leido.nombres[i] === p.nombre && leido.asignacion[i] === asignacion[i]);
   if (!igual) throw new Error("El link no se pudo comprobar.");
   return base + fragmento;
+}
+
+// 128 bits al azar en 22 caracteres: imposible de adivinar.
+function idAlAzar() {
+  return aTextoUrl(crypto.getRandomValues(new Uint8Array(16)));
 }
 
 // Iguala mayúsculas, tildes y espacios: "José" y " jose" cuentan como el mismo nombre.
@@ -639,12 +662,60 @@ function mostrarVista(nombre, enfocar = true) {
 
 </script>
 
+<!-- Registro de "ya lo vio" en Firebase (Realtime Database, por REST, sin librerías).
+     Solo guarda marcas como "la persona 3 ya abrió su regalo": nunca nombres ni resultados.
+     Las reglas de seguridad están en database.rules.json. -->
+<script>
+"use strict";
+const Registro = (() => {
+  const BASE = "https://pruebas-a1212-default-rtdb.firebaseio.com/";
+
+  // Devuelve los datos, o NEGADO si las reglas lo rechazan. Lanza un error si no hay conexión.
+  const NEGADO = Symbol("negado");
+  async function pedir(ruta, metodo = "GET", cuerpo) {
+    const control = new AbortController();
+    const espera = setTimeout(() => control.abort(), 12000);
+    try {
+      const r = await fetch(BASE + ruta + ".json", { method: metodo, cache: "no-store", signal: control.signal,
+        body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) });
+      if (r.status === 401 || r.status === 403) return NEGADO;
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return await r.json();
+    } finally {
+      clearTimeout(espera);
+    }
+  }
+
+  return {
+    // Quien organiza registra el sorteo con una llave que solo queda en su celular.
+    async crear(registro, llave) {
+      if (await pedir("llaves/" + registro, "PUT", llave) === NEGADO) throw new Error("La base de datos rechazó el sorteo.");
+    },
+    // Conjunto con las posiciones de quienes ya abrieron su regalo.
+    async vistos(registro) {
+      const datos = await pedir("vistos/" + registro);
+      return new Set(datos && datos !== NEGADO ? Object.keys(datos).filter(k => datos[k] === true).map(k => Number(k.slice(1))) : []);
+    },
+    // true si quedó marcado; false si alguien ya lo había abierto en otro celular.
+    async marcar(registro, i) {
+      return await pedir("vistos/" + registro + "/p" + i, "PUT", true) !== NEGADO;
+    },
+    // Las reglas solo aceptan el desbloqueo si viene con la llave correcta, en la misma escritura.
+    async desbloquear(registro, llave, i) {
+      const cambio = { ["vistos/" + registro + "/p" + i]: null, ["desbloqueos/" + registro + "/" + llave + "/p" + i]: { ".sv": "timestamp" } };
+      if (await pedir("", "PATCH", cambio) === NEGADO) throw new Error("La base de datos rechazó el desbloqueo.");
+    }
+  };
+})();
+</script>
+
 <!-- Organizador -->
 <script>
 "use strict";
 const Organizador = (() => {
   const CLAVE_DATOS = "amigo-secreto-familias";  // localStorage: solo lo que se escribió en el formulario
-  const CLAVE_LINKS = "amigo-secreto-link";     // sessionStorage: solo el link cifrado
+  const CLAVE_SORTEO = "amigo-secreto-sorteo";  // localStorage: código, nombres y llave para desbloquear (sin resultados)
+  const CLAVE_LINK = "amigo-secreto-link";       // sessionStorage: el link, que sí contiene los resultados cifrados
   const ES_ARCHIVO = location.protocol === "file:";
   const ES_LOCAL = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 
@@ -668,14 +739,22 @@ const Organizador = (() => {
   }
   function leerSorteo() {
     try {
-      const s = JSON.parse(sessionStorage.getItem(CLAVE_LINKS));
-      return s && s.link ? s : null;
+      const s = JSON.parse(localStorage.getItem(CLAVE_SORTEO));
+      if (!s || !s.registro) return null;
+      const l = JSON.parse(sessionStorage.getItem(CLAVE_LINK));
+      return { ...s, link: l && l.codigo === s.codigo ? l.link : null, guardado: Boolean(l && l.guardado) };
     } catch { return null; }
   }
   function guardarSorteo() {
     try {
-      if (sorteo) sessionStorage.setItem(CLAVE_LINKS, JSON.stringify(sorteo));
-      else sessionStorage.removeItem(CLAVE_LINKS);
+      if (!sorteo) {
+        localStorage.removeItem(CLAVE_SORTEO);
+        sessionStorage.removeItem(CLAVE_LINK);
+        return;
+      }
+      const { link, guardado, ...resto } = sorteo;
+      localStorage.setItem(CLAVE_SORTEO, JSON.stringify(resto));
+      if (link) sessionStorage.setItem(CLAVE_LINK, JSON.stringify({ codigo: sorteo.codigo, link, guardado }));
     } catch { /* queda la descarga */ }
   }
 
@@ -807,14 +886,16 @@ const Organizador = (() => {
       const asignacion = sortear(personas);
       const informe = validar(personas, asignacion);
       if (!informe.ok) throw new Error(informe.errores.join(" "));
-      const codigo = codigoAlAzar();
+      const codigo = codigoAlAzar(), registro = idAlAzar(), llave = idAlAzar();
       const detalles = { monto: limpio(datos.monto), fecha: datos.fecha, lugar: limpio(datos.lugar) };
-      const link = await crearLink(personas, asignacion, detalles, codigo, location.href.split(/[?#]/)[0]);
-      sorteo = { codigo, resumen: textoResumen(informe), guardado: false, link };
+      const link = await crearLink(personas, asignacion, detalles, codigo, location.href.split(/[?#]/)[0], registro);
+      try { await Registro.crear(registro, llave); }
+      catch { throw new Error("No se pudo conectar con la base de datos. Revisa tu conexión a internet."); }
+      sorteo = { codigo, registro, llave, nombres: personas.map(p => p.nombre), resumen: textoResumen(informe), guardado: false, link };
       guardarSorteo();
       mostrarLink();
     } catch (error) {
-      mostrarError("El sorteo no pasó la revisión y no se creó el link. " + error.message + " Inténtalo otra vez.");
+      mostrarError("No se creó el link. " + error.message + " Inténtalo otra vez.");
     } finally {
       $("sortear").disabled = false;
     }
@@ -826,9 +907,40 @@ const Organizador = (() => {
     $("resumen").textContent = sorteo.resumen;
     $("codigo").textContent = sorteo.codigo;
     $("aviso-local").hidden = !ES_LOCAL;
+    for (const id of ["bloque-mandar", "bloque-mio", "bloque-guardar"]) $(id).hidden = !sorteo.link;
+    $("sin-link").hidden = Boolean(sorteo.link);
     // whatsapp:// abre la app directamente; wa.me pasaría el link por una dirección web.
-    $("compartir").href = "whatsapp://send?text=" + encodeURIComponent(mensajeWhatsApp(sorteo.link));
+    if (sorteo.link) $("compartir").href = "whatsapp://send?text=" + encodeURIComponent(mensajeWhatsApp(sorteo.link));
     mostrarVista("links");
+    pintarVistos();
+  }
+
+  async function pintarVistos() {
+    const actual = sorteo;
+    $("resumen-vistos").textContent = "Consultando…";
+    let vistos;
+    try { vistos = await Registro.vistos(actual.registro); }
+    catch {
+      $("resumen-vistos").textContent = "No se pudo consultar. Revisa tu conexión y toca Actualizar.";
+      return;
+    }
+    if (sorteo !== actual) return;
+    const n = actual.nombres.length;
+    $("resumen-vistos").textContent = vistos.size + " de " + n + (vistos.size === 1 ? " persona ya vio" : " personas ya vieron") + " su regalo.";
+    const orden = actual.nombres.map((_, i) => i).sort((a, b) => actual.nombres[a].localeCompare(actual.nombres[b], "es"));
+    $("vistos-lista").replaceChildren(...orden.map(i => crear("li", {},
+      crear("span", { class: "quien" }, actual.nombres[i]),
+      crear("span", { class: vistos.has(i) ? "" : "suave" }, vistos.has(i) ? "✓ Ya lo vio" : "Todavía no"),
+      vistos.has(i) ? crear("button", { type: "button", class: "boton discreto", onclick: e => desbloquear(i, e.currentTarget) },
+        "Desbloquear", crear("span", { class: "solo-lector" }, " a " + actual.nombres[i])) : null)));
+  }
+
+  async function desbloquear(i, boton) {
+    if (!confirm("¿Desbloquear a " + sorteo.nombres[i] + "? Podrá volver a abrir su regalo desde cualquier celular.")) return;
+    boton.disabled = true;
+    try { await Registro.desbloquear(sorteo.registro, sorteo.llave, i); }
+    catch { alert("No se pudo desbloquear. Revisa tu conexión e inténtalo otra vez."); }
+    pintarVistos();
   }
 
   function marcarGuardado() {
@@ -870,10 +982,26 @@ const Organizador = (() => {
   }
 
   function volverASortear() {
-    if (!confirm("Se hará un sorteo distinto. Si ya mandaste el link al grupo, bórralo del chat y manda el nuevo. ¿Continuar?")) return;
+    if (!confirm("Se hará un sorteo distinto y perderás este panel. Si ya mandaste el link al grupo, bórralo del chat y manda el nuevo. ¿Continuar?")) return;
     sorteo = null;
     guardarSorteo();
     mostrar();
+  }
+
+  /* ---------- Cargar familias desde un link ---------- */
+
+  // #familias=<base64url de [["Familia", ["Nombre", ...]], ...]>. El fragmento no llega a ningún servidor.
+  function importar(texto) {
+    history.replaceState(null, "", location.pathname + location.search);
+    let familias = null;
+    try { familias = JSON.parse(new TextDecoder().decode(aBytes(texto))); } catch { /* queda null */ }
+    const valido = Array.isArray(familias) && familias.every(f => Array.isArray(f) && typeof f[0] === "string" &&
+      Array.isArray(f[1]) && f[1].every(n => typeof n === "string"));
+    if (!valido) return alert("El link para cargar las familias está incompleto.");
+    if (participantes().length && !confirm("¿Reemplazar las familias anotadas por las del link?")) return;
+    datos.familias = familias.map(([nombre, personas]) => ({ id: nuevoId(), nombre: nombre.slice(0, 40),
+      personas: personas.map(n => ({ id: nuevoId(), nombre: n.slice(0, 40) })) }));
+    pintarFamilias();
   }
 
   /* ---------- Inicio ---------- */
@@ -900,6 +1028,7 @@ const Organizador = (() => {
   $("compartir").addEventListener("click", () => { abriendoWhatsApp = true; setTimeout(() => { abriendoWhatsApp = false; }, 1500); });
   $("abrir").addEventListener("click", () => window.open(sorteo.link, "_blank", "noopener"));
   $("nuevo-sorteo").addEventListener("click", volverASortear);
+  $("actualizar-vistos").addEventListener("click", pintarVistos);
   $("ir-prueba").addEventListener("click", () => { location.hash = "prueba"; });
   $("ir-ejemplo").addEventListener("click", () => { location.hash = "ejemplo"; });
   window.addEventListener("beforeunload", e => {
@@ -907,7 +1036,7 @@ const Organizador = (() => {
   });
   pintarFamilias();
 
-  return { mostrar };
+  return { mostrar, importar };
 })();
 </script>
 
@@ -918,15 +1047,22 @@ const Participante = (() => {
   const CLAVE_NOMBRE = "amigo-secreto-nombre-"; // + código: recuerda qué nombre se abrió en este celular
   const EJEMPLO = "EJEMPLO";
 
-  function leerNombre(s) {
+  // Posiciones abiertas en este celular: ahí siempre se pueden volver a ver.
+  function abiertosAqui(s) {
     try {
-      const i = JSON.parse(localStorage.getItem(CLAVE_NOMBRE + s.codigo));
-      return Number.isInteger(i) && s.nombres[i] ? i : null;
-    } catch { return null; }
+      const v = JSON.parse(localStorage.getItem(CLAVE_NOMBRE + s.codigo));
+      return new Set((Array.isArray(v) ? v : [v]).filter(i => Number.isInteger(i) && s.nombres[i]));
+    } catch { return new Set(); }
   }
-  function guardarNombre(s, i) {
+  function recordarAqui(s, i) {
     if (s.codigo === EJEMPLO) return;
-    try { localStorage.setItem(CLAVE_NOMBRE + s.codigo, i); } catch { /* modo privado: la próxima vez elige de nuevo */ }
+    try { localStorage.setItem(CLAVE_NOMBRE + s.codigo, JSON.stringify([...abiertosAqui(s).add(i)])); } catch { /* modo privado */ }
+  }
+
+  // Quiénes ya abrieron su regalo en algún celular. En el ejemplo se simula.
+  async function consultarVistos(s) {
+    if (!s.registro) return s.vistos || new Set();
+    try { return await Registro.vistos(s.registro); } catch { return new Set(); } // sin conexión: lo revisa al abrir
   }
 
   function textoMonto(monto) {
@@ -954,9 +1090,18 @@ const Participante = (() => {
   // Van en orden alfabético: el orden original seguiría el de las familias.
   function pintarNombres(s) {
     const orden = s.nombres.map((_, i) => i).sort((a, b) => s.nombres[a].localeCompare(s.nombres[b], "es"));
-    const lista = crear("ul", { class: "nombres", id: "lista-nombres", hidden: true }, ...orden.map(i => crear("li", {},
-      crear("button", { type: "button", class: "boton",
-        onclick: () => { pintarCerrado(s, i); window.scrollTo(0, 0); enfocarTitulo(); } }, s.nombres[i]))));
+    const botones = new Map(orden.map(i => [i, crear("button", { type: "button", class: "boton",
+      onclick: () => { pintarCerrado(s, i); window.scrollTo(0, 0); enfocarTitulo(); } }, s.nombres[i])]));
+    const lista = crear("ul", { class: "nombres", id: "lista-nombres", hidden: true },
+      ...orden.map(i => crear("li", {}, botones.get(i))));
+    // Los que ya se abrieron en otro celular quedan desactivados; los de este celular, no.
+    const aqui = abiertosAqui(s);
+    consultarVistos(s).then(vistos => {
+      for (const [i, b] of botones) if (vistos.has(i) && !aqui.has(i)) {
+        b.disabled = true;
+        b.append(crear("span", { class: "marca" }, "Ya lo vio ✓"));
+      }
+    });
     const boton = crear("button", { type: "button", class: "boton principal desplegar", "aria-expanded": "false", "aria-controls": "lista-nombres",
       onclick: () => {
         lista.hidden = !lista.hidden;
@@ -965,11 +1110,12 @@ const Participante = (() => {
     boton.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>');
     $("papelito").replaceChildren(crear("div", { class: "cerrado" },
       crear("h1", { tabindex: "-1" }, "¿Quién eres?"),
-      crear("p", { class: "entrada" }, "Toca solo tu nombre. Lo que les tocó a los demás es secreto."), boton, lista));
+      crear("p", { class: "entrada" }, "Toca solo tu nombre. Lo que les tocó a los demás es secreto."), boton, lista,
+      crear("p", { class: "entrada" }, "¿Tu nombre dice «Ya lo vio» y no fuiste tú, o cambiaste de celular? Pídele a quien organiza que lo desbloquee.")));
   }
 
-  function cambiarPersona(s) {
-    if (leerNombre(s) !== null && !confirm("En este celular ya se abrió el regalo de " + s.nombres[leerNombre(s)] +
+  function cambiarPersona(s, i) {
+    if (abiertosAqui(s).has(i) && !confirm("En este celular ya se abrió el regalo de " + s.nombres[i] +
       ". Elige otro nombre solo si comparten el celular.")) return;
     pintarNombres(s);
     window.scrollTo(0, 0);
@@ -983,11 +1129,27 @@ const Participante = (() => {
     const cerrado = crear("div", { class: "cerrado" },
       crear("h1", { tabindex: "-1" }, "Hola " + nombre),
       crear("p", { class: "entrada" }, "Asegúrate de que nadie más esté mirando la pantalla."), boton,
-      crear("button", { type: "button", class: "boton discreto otra-persona", onclick: () => cambiarPersona(s) }, "No soy " + nombre));
+      crear("button", { type: "button", class: "boton discreto otra-persona", onclick: () => cambiarPersona(s, i) }, "No soy " + nombre),
+      crear("p", { class: "entrada", role: "status" }));
     cerrado.querySelector("h1").insertAdjacentHTML("afterend", REGALO);
-    const abrir = () => {
+    const estado = cerrado.querySelector("[role=status]");
+    const abrir = async () => {
       if (boton.disabled) return;
       boton.disabled = true;
+      // Primero se anota "ya lo vio". Si ya estaba anotado desde otro celular, no se abre.
+      if (s.registro && !abiertosAqui(s).has(i)) {
+        boton.firstChild.data = "Abriendo…";
+        let marcado;
+        try { marcado = await Registro.marcar(s.registro, i); }
+        catch {
+          estado.textContent = "No se pudo conectar. Revisa tu internet e inténtalo de nuevo.";
+          boton.firstChild.data = "Ver a quién me tocó";
+          boton.disabled = false;
+          return;
+        }
+        if (!marcado) return pintarYaVisto(s, i);
+      }
+      recordarAqui(s, i);
       if (!conMovimiento()) return pintarAbierto(s, i);
       cerrado.classList.add("abriendo");
       setTimeout(() => {
@@ -1001,9 +1163,18 @@ const Participante = (() => {
     $("papelito").replaceChildren(cerrado);
   }
 
+  function pintarYaVisto(s, i) {
+    $("papelito").replaceChildren(crear("div", { class: "carta" }, crear("div", { class: "carta-papel" },
+      crear("h1", { tabindex: "-1" }, "Este regalo ya se abrió"),
+      crear("p", { class: "entrada" }, "El regalo de " + s.nombres[i] + " ya se abrió en otro celular. Si no fuiste tú, o cambiaste de celular, pídele a quien organiza que lo desbloquee."),
+      crear("button", { type: "button", class: "boton ancho", style: "margin-top:1.25rem",
+        onclick: () => { pintarNombres(s); enfocarTitulo(); } }, "Volver a la lista"))));
+    window.scrollTo(0, 0);
+    enfocarTitulo();
+  }
+
   // Paso 3: la carta. El resultado recién se agrega a la página aquí.
   function pintarAbierto(s, i) {
-    guardarNombre(s, i);
     const filas = [["Monto máximo", s.monto && textoMonto(s.monto)], ["Fecha", s.fecha && textoFecha(s.fecha)], ["Lugar", s.lugar]]
       .filter(([, valor]) => valor);
     const carta = crear("div", { class: "carta", tabindex: "-1" }, crear("div", { class: "carta-papel" },
@@ -1045,7 +1216,8 @@ const Participante = (() => {
     $("cinta-prueba").hidden = false;
     const personas = [["Elena", "Rojas"], ["Tomás", "Rojas"], ["Julia", "Rojas"], ["Marta", "Vidal"], ["Hugo", "Vidal"], ["Raúl", "Lagos"], ["Inés", "Lagos"]]
       .map(([nombre, familiaId], id) => ({ id, nombre, familiaId }));
-    pintarNombres({ codigo: EJEMPLO, nombres: personas.map(p => p.nombre), asignacion: sortear(personas),
+    // En el ejemplo, Tomás aparece como "ya lo vio" para mostrar cómo se ve.
+    pintarNombres({ codigo: EJEMPLO, nombres: personas.map(p => p.nombre), asignacion: sortear(personas), vistos: new Set([1]),
       monto: "15000", fecha: new Date().getFullYear() + "-12-24", lugar: "Casa de la abuela" });
     $("pie-papelito").replaceChildren(
       crear("button", { type: "button", class: "boton ancho", onclick: () => { location.hash = ""; } }, "Salir del ejemplo"));
@@ -1059,8 +1231,9 @@ const Participante = (() => {
     try {
       const s = await abrirFragmento(fragmento);
       if (location.hash !== fragmento) return;
-      const i = leerNombre(s);
-      if (i === null) pintarNombres(s); else pintarCerrado(s, i);
+      // Si en este celular se abrió un solo regalo, va directo a ese.
+      const aqui = [...abiertosAqui(s)];
+      if (aqui.length === 1) pintarCerrado(s, aqui[0]); else pintarNombres(s);
       $("pie-papelito").append("Código del sorteo: ", crear("span", { class: "codigo" }, s.codigo));
     } catch {
       if (location.hash !== fragmento) return;
@@ -1136,7 +1309,8 @@ const Prueba = (() => {
 "use strict";
 function enrutar(evento) {
   const hash = location.hash;
-  if (hash === "#prueba") Prueba.mostrar();
+  if (hash.startsWith("#familias=")) { Organizador.importar(hash.slice(10)); Organizador.mostrar(true); }
+  else if (hash === "#prueba") Prueba.mostrar();
   else if (hash === "#ejemplo") Participante.mostrarEjemplo();
   else if (hash.length > 1) Participante.mostrar(hash);
   else Organizador.mostrar(Boolean(evento));

@@ -22,11 +22,25 @@ Las familias solo las ves tú: no aparecen en el link. Por eso no puede haber do
 
 ## Cómo funciona
 
-El sorteo se hace una sola vez, completo, cuando tocas **Realizar sorteo**. El link ya lleva todos los resultados cifrados, así que da lo mismo en qué orden o qué día lo abran. Cada persona puede volver a abrirlo y siempre verá lo mismo.
+El sorteo se hace una sola vez, completo, cuando tocas **Realizar sorteo**. El link ya lleva todos los resultados cifrados, así que da lo mismo en qué orden o qué día lo abran.
+
+Cuando alguien abre su regalo, su nombre queda marcado como **«Ya lo vio»** y aparece desactivado en la lista de los demás. En su propio celular puede volver a verlo cuando quiera.
+
+Tu pantalla muestra quién ya vio su regalo. Si alguien cambió de celular, o su nombre aparece como visto sin haberlo abierto, toca **Desbloquear**. Solo el celular donde hiciste el sorteo puede desbloquear: si borras los datos del navegador, pierdes esa opción.
+
+## Base de datos (Firebase)
+
+Las marcas de «ya lo vio» se guardan en la Realtime Database del proyecto `pruebas-a1212`. Solo se guarda algo como «la persona 3 ya abrió su regalo»: nunca nombres ni resultados.
+
+Las reglas de seguridad están en `database.rules.json`. Si las cambias, publícalas con:
+
+```
+firebase deploy --only database
+```
 
 ## Cuidados
 
-- **Se basa en la confianza.** El link no sabe quién lo abre, así que alguien podría tocar el nombre de otra persona.
+- **El link no sabe quién lo abre.** Alguien podría abrir el regalo de otra persona; en ese caso, el dueño verá «Ya lo vio» y te avisará para que lo desbloquees.
 - **Si sorteas de nuevo, borra el link anterior del chat.** Seguiría abriéndose con los resultados viejos. Todos deben ver el mismo código de sorteo.
 - **No borres, ocultes ni cambies el nombre del repositorio** hasta después del intercambio, porque el link dejaría de funcionar.
 
