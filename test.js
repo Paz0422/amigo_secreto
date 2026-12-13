@@ -8,8 +8,8 @@ const assert = require("assert/strict");
 const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const bloque = html.match(/<script id="motor">([\s\S]*?)<\/script>/);
 assert.ok(bloque, "No se encontró el bloque <script id=\"motor\"> en index.html");
-const { sortear, validar, hungaro, minimoMismaFamilia, enteroAlAzar, crearLink, abrirFragmento, mensajeWhatsApp } =
-  new Function(bloque[1] + "\nreturn { sortear, validar, hungaro, minimoMismaFamilia, enteroAlAzar, crearLink, abrirFragmento, mensajeWhatsApp };")();
+const { sortear, validar, hungaro, minimoMismaFamilia, enteroAlAzar, crearLink, descifrarSorteo, leerFragmento, mensajeWhatsApp } =
+  new Function(bloque[1] + "\nreturn { sortear, validar, hungaro, minimoMismaFamilia, enteroAlAzar, crearLink, descifrarSorteo, leerFragmento, mensajeWhatsApp };")();
 
 const grupo = tamanos => tamanos.flatMap((t, f) =>
   Array.from({ length: t }, (_, i) => ({ id: f + "-" + i, nombre: "P" + f + "_" + i, familiaId: f, familia: "F" + f })));
@@ -118,29 +118,35 @@ prueba("La validación rechaza sorteos malos", () => {
   assert.throws(() => sortear(grupo([1, 1])), /al menos 3/);
 });
 
-prueba("El link del grupo le muestra a cada persona su resultado y no revela nada a simple vista", async () => {
+prueba("El link es corto, abre el sorteo correcto y no revela nada", async () => {
   const personas = [["Ana", "Pérez"], ["Maximiliano Ignacio", "Pérez"], ["José 🎅", "Ñandú"], ["Carolina", "Goicoechea"]]
     .map(([nombre, familia], i) => ({ id: String(i), nombre, familiaId: familia, familia }));
   const detalles = { monto: "15000", fecha: "2026-12-24", lugar: "Casa de la abuela" };
   const asignacion = sortear(personas);
-  const link = await crearLink(personas, asignacion, detalles, "K7F2", "https://ejemplo.cl/", "REGISTROxxxxxxxxxxxxx1");
-  const fragmento = new URL(link).hash;
-  const sorteo = await abrirFragmento(fragmento);
+  const base = "https://paz0422.github.io/amigo_secreto/";
+  const { id, datos, link } = await crearLink(personas, asignacion, detalles, "K7F2", base, "REGISTROxxxxxxxxxxxxx1");
+  assert.match(link.slice(base.length), /^#[A-Za-z0-9]{32}$/, "El fragmento debe ser solo letras y números");
+  const partes = leerFragmento(new URL(link).hash);
+  assert.equal(partes.id, id);
+  const sorteo = await descifrarSorteo(datos, partes.clave);
   personas.forEach((p, i) => {
     assert.equal(sorteo.nombres[i], p.nombre);
     assert.equal(sorteo.nombres[sorteo.asignacion[i]], personas[asignacion[i]].nombre);
   });
-  for (const p of personas) assert.ok(!JSON.stringify(sorteo).includes(p.familia), "La familia viaja en el link");
   assert.deepEqual([sorteo.codigo, sorteo.monto, sorteo.fecha, sorteo.lugar, sorteo.registro],
     ["K7F2", "15000", "2026-12-24", "Casa de la abuela", "REGISTROxxxxxxxxxxxxx1"]);
-  const decodificado = Buffer.from(fragmento.slice(4, -4), "base64url").toString("utf8");
-  for (const p of personas) assert.ok(!link.includes(p.nombre) && !decodificado.includes(p.nombre), "Se lee un nombre en el link");
-  assert.notEqual(await crearLink(personas, asignacion, detalles, "K7F2", "https://ejemplo.cl/", "REGISTROxxxxxxxxxxxxx1"), link, "La clave se repite");
-  await assert.rejects(abrirFragmento(fragmento.slice(0, -10)), "Aceptó un link cortado");
-  const alterado = fragmento.slice(0, 60) + (fragmento[60] === "A" ? "B" : "A") + fragmento.slice(61);
-  await assert.rejects(abrirFragmento(alterado), "Aceptó un link alterado");
-  const grande = grupo([8, 6, 6, 4]);
-  return "    Largo del link con 24 personas: " + (await crearLink(grande, sortear(grande), detalles, "K7F2", "https://ejemplo.cl/", "REGISTROxxxxxxxxxxxxx1")).length + " caracteres";
+  const legible = Buffer.from(datos, "base64url").toString("utf8");
+  for (const p of personas) {
+    assert.ok(!link.includes(p.nombre) && !datos.includes(p.nombre) && !legible.includes(p.nombre), "Se lee un nombre");
+    assert.ok(!JSON.stringify(sorteo).includes(p.familia), "La familia viaja en el sorteo");
+  }
+  const otro = await crearLink(personas, asignacion, detalles, "K7F2", base, "REGISTROxxxxxxxxxxxxx1");
+  assert.notEqual(otro.link, link, "El link se repite");
+  assert.equal(leerFragmento(new URL(link).hash.slice(0, -3)), null, "Aceptó un link cortado");
+  await assert.rejects(descifrarSorteo(datos, otro.link.slice(-22)), "Abrió con una clave equivocada");
+  const alterado = datos.slice(0, 40) + (datos[40] === "A" ? "B" : "A") + datos.slice(41);
+  await assert.rejects(descifrarSorteo(alterado, partes.clave), "Aceptó datos alterados");
+  return "    Largo del link: " + link.length + " caracteres";
 });
 
 prueba("El mensaje de WhatsApp termina con el link", () => {

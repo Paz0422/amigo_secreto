@@ -22,7 +22,7 @@ Las familias solo las ves tú: no aparecen en el link. Por eso no puede haber do
 
 ## Cómo funciona
 
-El sorteo se hace una sola vez, completo, cuando tocas **Realizar sorteo**. El link ya lleva todos los resultados cifrados, así que da lo mismo en qué orden o qué día lo abran.
+El sorteo se hace una sola vez, completo, cuando tocas **Realizar sorteo**. Queda guardado y cifrado, así que da lo mismo en qué orden o qué día abran el link. Para abrirlo hace falta internet.
 
 Cuando alguien abre su regalo, su nombre queda marcado como **«Ya lo vio»** y aparece desactivado en la lista de los demás. En su propio celular puede volver a verlo cuando quiera.
 
@@ -30,7 +30,10 @@ Tu pantalla muestra quién ya vio su regalo. Si alguien cambió de celular, o su
 
 ## Base de datos (Firebase)
 
-Las marcas de «ya lo vio» se guardan en la Realtime Database del proyecto `pruebas-a1212`. Solo se guarda algo como «la persona 3 ya abrió su regalo»: nunca nombres ni resultados.
+La Realtime Database del proyecto `pruebas-a1212` guarda dos cosas:
+
+- **El sorteo cifrado.** La clave para abrirlo va en el link, después del `#`, y esa parte nunca sale del celular: Firebase no puede leer nombres ni resultados.
+- **Las marcas de «ya lo vio»**, del tipo «la persona 3 ya abrió su regalo».
 
 Las reglas de seguridad están en `database.rules.json`. Si las cambias, publícalas con:
 

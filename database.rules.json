@@ -3,6 +3,13 @@
     ".read": false,
     ".write": false,
 
+    "sorteos": {
+      "$id": {
+        ".read": true,
+        ".write": "!data.exists() && $id.matches(/^[A-Za-z0-9]{10}$/) && newData.isString() && newData.val().length <= 20000 && newData.val().matches(/^[A-Za-z0-9_-]+$/)"
+      }
+    },
+
     "llaves": {
       "$sorteo": {
         ".write": "!data.exists() && $sorteo.matches(/^[A-Za-z0-9_-]{22}$/) && newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{22}$/)"

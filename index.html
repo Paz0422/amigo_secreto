@@ -527,13 +527,18 @@ function validar(participantes, asignacion) {
   return { ok: errores.length === 0, errores, n, misma, minimo };
 }
 
-/* ---------- Cifrado del link ---------- */
+/* ---------- Cifrado del sorteo ---------- */
 
-// Un solo link lleva el sorteo completo, cifrado, con la clave en el mismo fragmento (#).
-// Protege de leer resultados a simple vista o en un servidor, pero quien tiene el link
-// puede abrir cualquier nombre: eso depende de la confianza en el grupo.
-const LARGO_CLAVE = 16, LARGO_IV = 12;
-const PREFIJO = "#s3-", FINAL = "-fin"; // el final permite detectar links cortados
+// El sorteo completo se cifra y se guarda en Firebase. El link solo lleva, después del #,
+// un identificador (10 caracteres) y la clave (22 caracteres). Lo que va después del #
+// nunca sale del celular, así que Firebase guarda datos que no puede leer.
+// Quien tiene el link puede abrir cualquier nombre: eso depende de la confianza en el grupo.
+const ALFABETO = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"; // sin símbolos: el link no se corta
+const LARGO_ID = 10, LARGO_CLAVE = 22, LARGO_IV = 12; // la clave tiene 131 bits
+
+function textoAlAzar(largo) {
+  return Array.from({ length: largo }, () => ALFABETO[enteroAlAzar(ALFABETO.length)]).join("");
+}
 
 function aTextoUrl(bytes) {
   return btoa(Array.from(bytes, b => String.fromCharCode(b)).join("")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -542,35 +547,20 @@ function aBytes(texto) {
   return Uint8Array.from(atob(texto.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
 }
 
-async function cifrar(claro) {
-  const clave = crypto.getRandomValues(new Uint8Array(LARGO_CLAVE));
-  const iv = crypto.getRandomValues(new Uint8Array(LARGO_IV));
-  const llave = await crypto.subtle.importKey("raw", clave, "AES-GCM", false, ["encrypt"]);
-  const cifrado = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, llave, claro));
-  const todo = new Uint8Array(LARGO_CLAVE + LARGO_IV + cifrado.length);
-  todo.set(clave, 0);
-  todo.set(iv, LARGO_CLAVE);
-  todo.set(cifrado, LARGO_CLAVE + LARGO_IV);
-  return PREFIJO + aTextoUrl(todo) + FINAL;
+async function llaveDesde(clave, uso) {
+  const resumen = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(clave));
+  return crypto.subtle.importKey("raw", resumen, "AES-GCM", false, [uso]);
 }
 
-// Devuelve { codigo, monto, fecha, lugar, nombres, asignacion, registro }, donde nombres[i] le regala a nombres[asignacion[i]].
-// Lanza un error si el link está cortado o alterado.
-async function abrirFragmento(fragmento) {
-  if (!fragmento.startsWith(PREFIJO) || !fragmento.endsWith(FINAL)) throw new Error("Link incompleto");
-  const todo = aBytes(fragmento.slice(PREFIJO.length, -FINAL.length));
-  const llave = await crypto.subtle.importKey("raw", todo.slice(0, LARGO_CLAVE), "AES-GCM", false, ["decrypt"]);
-  const claro = new Uint8Array(await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: todo.slice(LARGO_CLAVE, LARGO_CLAVE + LARGO_IV) }, llave, todo.slice(LARGO_CLAVE + LARGO_IV)));
-  const finJson = 2 + new DataView(claro.buffer).getUint16(0);
-  const [codigo, monto, fecha, lugar, nombres, registro] = JSON.parse(new TextDecoder().decode(claro.slice(2, finJson)));
-  return { codigo, monto, fecha, lugar, nombres, registro, asignacion: Array.from(claro.slice(finJson)) };
+// Devuelve { id, clave } o null si el fragmento no tiene la forma exacta (por ejemplo, si llegó cortado).
+function leerFragmento(fragmento) {
+  const partes = new RegExp("^#([A-Za-z0-9]{" + LARGO_ID + "})([A-Za-z0-9]{" + LARGO_CLAVE + "})$").exec(fragmento);
+  return partes && { id: partes[1], clave: partes[2] };
 }
 
 // Contenido = 2 bytes con el largo del JSON + JSON con los nombres + 1 byte por persona con su resultado.
-// Las familias no viajan en el link. Antes de entregarlo, lo abre y lo compara.
-// `registro` identifica el sorteo en la base de datos de "ya lo vio".
-async function crearLink(participantes, asignacion, detalles, codigo, base, registro) {
+// Las familias no van. `registro` identifica el sorteo en la lista de "ya lo vio".
+function empaquetar(participantes, asignacion, detalles, codigo, registro) {
   if (participantes.length > 255) throw new Error("El máximo es de 255 personas.");
   const json = new TextEncoder().encode(JSON.stringify(
     [codigo, detalles.monto, detalles.fecha, detalles.lugar, participantes.map(p => p.nombre), registro]));
@@ -578,13 +568,38 @@ async function crearLink(participantes, asignacion, detalles, codigo, base, regi
   new DataView(claro.buffer).setUint16(0, json.length);
   claro.set(json, 2);
   claro.set(asignacion, 2 + json.length);
-  const fragmento = await cifrar(claro);
+  return claro;
+}
 
-  const leido = await abrirFragmento(fragmento);
+// Devuelve { codigo, monto, fecha, lugar, nombres, asignacion, registro }, donde nombres[i] le regala a nombres[asignacion[i]].
+// Lanza un error si la clave no corresponde o los datos fueron alterados.
+async function descifrarSorteo(datos, clave) {
+  const todo = aBytes(datos);
+  const llave = await llaveDesde(clave, "decrypt");
+  const claro = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: todo.slice(0, LARGO_IV) }, llave, todo.slice(LARGO_IV)));
+  const finJson = 2 + new DataView(claro.buffer).getUint16(0);
+  const [codigo, monto, fecha, lugar, nombres, registro] = JSON.parse(new TextDecoder().decode(claro.slice(2, finJson)));
+  return { codigo, monto, fecha, lugar, nombres, registro, asignacion: Array.from(claro.slice(finJson)) };
+}
+
+// Cifra el sorteo y comprueba que se pueda volver a abrir antes de entregarlo.
+// Devuelve { id, datos, link }: `datos` es lo que se guarda en Firebase.
+async function crearLink(participantes, asignacion, detalles, codigo, base, registro) {
+  const id = textoAlAzar(LARGO_ID), clave = textoAlAzar(LARGO_CLAVE);
+  const iv = crypto.getRandomValues(new Uint8Array(LARGO_IV));
+  const llave = await llaveDesde(clave, "encrypt");
+  const cifrado = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, llave,
+    empaquetar(participantes, asignacion, detalles, codigo, registro)));
+  const todo = new Uint8Array(LARGO_IV + cifrado.length);
+  todo.set(iv, 0);
+  todo.set(cifrado, LARGO_IV);
+  const datos = aTextoUrl(todo);
+
+  const leido = await descifrarSorteo(datos, clave);
   const igual = leido.codigo === codigo && leido.registro === registro && leido.nombres.length === participantes.length &&
     participantes.every((p, i) => leido.nombres[i] === p.nombre && leido.asignacion[i] === asignacion[i]);
-  if (!igual) throw new Error("El link no se pudo comprobar.");
-  return base + fragmento;
+  if (!igual) throw new Error("El sorteo no se pudo comprobar.");
+  return { id, datos, link: base + "#" + id + clave };
 }
 
 // 128 bits al azar en 22 caracteres: imposible de adivinar.
@@ -663,7 +678,7 @@ function mostrarVista(nombre, enfocar = true) {
 </script>
 
 <!-- Registro de "ya lo vio" en Firebase (Realtime Database, por REST, sin librerías).
-     Solo guarda marcas como "la persona 3 ya abrió su regalo": nunca nombres ni resultados.
+     Guarda el sorteo cifrado (Firebase no tiene la clave) y marcas como "la persona 3 ya abrió su regalo".
      Las reglas de seguridad están en database.rules.json. -->
 <script>
 "use strict";
@@ -690,6 +705,16 @@ const Registro = (() => {
     // Quien organiza registra el sorteo con una llave que solo queda en su celular.
     async crear(registro, llave) {
       if (await pedir("llaves/" + registro, "PUT", llave) === NEGADO) throw new Error("La base de datos rechazó el sorteo.");
+    },
+    // Guarda el sorteo cifrado. Las reglas solo permiten crearlo, nunca cambiarlo.
+    async guardarSorteo(id, datos) {
+      if (await pedir("sorteos/" + id, "PUT", datos) === NEGADO) throw new Error("La base de datos rechazó el sorteo.");
+      if (await pedir("sorteos/" + id) !== datos) throw new Error("El sorteo no quedó bien guardado.");
+    },
+    // Devuelve el sorteo cifrado, o null si no existe.
+    async leerSorteo(id) {
+      const datos = await pedir("sorteos/" + id);
+      return typeof datos === "string" ? datos : null;
     },
     // Conjunto con las posiciones de quienes ya abrieron su regalo.
     async vistos(registro) {
@@ -890,9 +915,11 @@ const Organizador = (() => {
       if (!informe.ok) throw new Error(informe.errores.join(" "));
       const codigo = codigoAlAzar(), registro = idAlAzar(), llave = idAlAzar();
       const detalles = { monto: limpio(datos.monto), fecha: datos.fecha, lugar: limpio(datos.lugar) };
-      const link = await crearLink(personas, asignacion, detalles, codigo, location.href.split(/[?#]/)[0], registro);
-      try { await Registro.crear(registro, llave); }
-      catch { throw new Error("No se pudo conectar con la base de datos. Revisa tu conexión a internet."); }
+      const { id, datos: cifrado, link } = await crearLink(personas, asignacion, detalles, codigo, location.href.split(/[?#]/)[0], registro);
+      try {
+        await Registro.crear(registro, llave);
+        await Registro.guardarSorteo(id, cifrado);
+      } catch { throw new Error("No se pudo guardar en la base de datos. Revisa tu conexión a internet."); }
       sorteo = { codigo, registro, llave, nombres: personas.map(p => p.nombre), resumen: textoResumen(informe), guardado: false, link };
       guardarSorteo();
       mostrarLink();
@@ -1226,24 +1253,42 @@ const Participante = (() => {
     enfocarTitulo();
   }
 
+  function pintarError(titulo, texto, reintentar) {
+    $("papelito").replaceChildren(crear("div", { class: "carta" }, crear("div", { class: "carta-papel" },
+      crear("h1", { tabindex: "-1" }, titulo),
+      crear("p", { class: "entrada" }, texto),
+      reintentar ? crear("button", { type: "button", class: "boton ancho", style: "margin-top:1.25rem", onclick: reintentar }, "Reintentar") : null)));
+  }
+
   async function mostrar(fragmento) {
-    $("papelito").replaceChildren();
+    $("papelito").replaceChildren(crear("div", { class: "cerrado" }, crear("h1", { tabindex: "-1" }, "Abriendo…")));
     $("pie-papelito").textContent = "";
     mostrarVista("participante");
-    try {
-      const s = await abrirFragmento(fragmento);
-      if (location.hash !== fragmento) return;
+    const partes = leerFragmento(fragmento);
+    let s = null, problema = null;
+    if (!partes) problema = "incompleto";
+    else if (!crypto.subtle) problema = "navegador";
+    else {
+      try {
+        const datos = await Registro.leerSorteo(partes.id);
+        if (datos) s = await descifrarSorteo(datos, partes.clave);
+        else problema = "incompleto";
+      } catch (e) {
+        problema = e instanceof DOMException && e.name === "OperationError" ? "incompleto" : "conexion";
+      }
+    }
+    if (location.hash !== fragmento) return;
+    if (problema === "conexion") {
+      pintarError("No se pudo conectar", "Revisa que tengas internet y vuelve a intentarlo.", () => mostrar(fragmento));
+    } else if (problema) {
+      pintarError("Este link no se puede abrir", problema === "navegador"
+        ? "Este navegador no es compatible. Prueba abriendo el link en Chrome o Safari."
+        : "Parece que llegó incompleto. Pídele a quien organiza el sorteo que lo mande de nuevo.");
+    } else {
       // Si en este celular se abrió un solo regalo, va directo a ese.
       const aqui = [...abiertosAqui(s)];
       if (aqui.length === 1) pintarCerrado(s, aqui[0]); else pintarNombres(s);
       $("pie-papelito").append("Código del sorteo: ", crear("span", { class: "codigo" }, s.codigo));
-    } catch {
-      if (location.hash !== fragmento) return;
-      $("papelito").replaceChildren(crear("div", { class: "carta" }, crear("div", { class: "carta-papel" },
-        crear("h1", { tabindex: "-1" }, "Este link no se puede abrir"),
-        crear("p", { class: "entrada" }, crypto.subtle
-          ? "Parece que llegó incompleto. Pídele a quien organiza el sorteo que lo mande de nuevo."
-          : "Este navegador no es compatible. Prueba abriendo el link en Chrome o Safari."))));
     }
     enfocarTitulo();
   }
