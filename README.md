@@ -16,7 +16,9 @@ El repositorio es público, pero no contiene ningún nombre: las familias se esc
 1. Abre la dirección publicada, idealmente en el celular donde tienes WhatsApp. El sorteo real no funciona abriendo el archivo desde tu computador.
 2. Anota las familias y toca **Realizar sorteo**.
 3. Toca **Compartir por WhatsApp** y elige el grupo familiar. Es un solo link para todos.
-4. Cada persona abre el link, toca su nombre y descubre a quién le tocó. Tú también.
+4. Cada persona abre el link, elige su nombre en la lista y descubre a quién le tocó. Tú también.
+
+Las familias solo las ves tú: no aparecen en el link. Por eso no puede haber dos personas con el mismo nombre; agrégales un apellido o apodo.
 
 ## Cómo funciona
 

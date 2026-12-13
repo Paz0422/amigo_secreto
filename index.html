@@ -129,7 +129,7 @@ body.participante .luces { position: relative; background: none; }
 body.participante main {
   position: relative; max-width: 30rem;
   min-height: calc(100vh - 64px); min-height: calc(100svh - 64px);
-  display: flex; flex-direction: column; justify-content: center; padding-block: 1rem 2rem;
+  padding-block: 1rem 2rem;
 }
 body.participante :focus-visible { outline-color: var(--dorado); }
 body.participante .carta :focus-visible { outline-color: var(--foco); }
@@ -147,10 +147,13 @@ body.participante .carta :focus-visible { outline-color: var(--foco); }
 .cerrado h1, .cerrado p, .pie-papelito { text-shadow: 0 0 4px var(--noche), 0 1px 10px var(--noche); }
 .cerrado h1 { font-size: 2.75rem; color: #fff; }
 .cerrado .otra-persona { margin-top: .75rem; color: #fff; }
-.lista-familia { margin-top: 1.5rem; text-align: left; }
-.lista-familia h2 { font-size: 1.25rem; color: #fff; text-shadow: 0 0 4px var(--noche), 0 1px 10px var(--noche); }
-.nombres { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .6rem; margin-top: .6rem; }
-.nombres .boton { min-width: 0; padding-inline: .6rem; border-color: var(--papel); overflow-wrap: anywhere; }
+.desplegar { justify-content: space-between; text-align: left; }
+.desplegar svg { flex: none; width: 1.6rem; height: 1.6rem; margin-left: .75rem; transition: transform .2s var(--salir); }
+.desplegar[aria-expanded="true"] svg { transform: rotate(180deg); }
+.nombres { list-style: none; margin: .6rem 0 0; padding: .4rem; border-radius: 10px; background: var(--papel); }
+.nombres li + li { border-top: 2px solid var(--nieve); }
+.nombres .boton { width: 100%; min-height: 3.75rem; justify-content: flex-start; padding-inline: 1rem; text-align: left; border-color: transparent; border-radius: 6px; font-size: 1.35rem; overflow-wrap: anywhere; }
+.nombres :focus-visible { outline-color: var(--foco) !important; outline-offset: -2px; }
 .regalo { display: block; width: min(15rem, 62vw, 30vh); margin: 1.75rem auto 1rem; overflow: visible; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .regalo g { transform-box: view-box; }
 .regalo .caja { transform-origin: 110px 200px; }
@@ -192,6 +195,7 @@ body.participante .carta :focus-visible { outline-color: var(--foco); }
   .abriendo .caja { animation: sacudir .35s linear; }
   .abriendo .tapa { transform: translate(-30px, -120px) rotate(-32deg); opacity: 0; transition: transform .5s var(--salir) .3s, opacity .3s ease .5s; }
   .abriendo .brillo { opacity: 1; transition: opacity .3s ease .3s; }
+  .nombres { animation: desplegar .2s var(--salir); }
   .carta { animation: salir-carta .5s var(--salir) both; }
   .carta .tocado { animation: aparecer .45s var(--salir) .22s both; }
 }
@@ -204,6 +208,7 @@ body.participante .carta :focus-visible { outline-color: var(--foco); }
 @keyframes inquieto { 0%, 14%, 100% { transform: none; } 3%, 9% { transform: rotate(-2.5deg); } 6%, 12% { transform: rotate(2.5deg); } }
 @keyframes sacudir { 0%, 100% { transform: none; } 20%, 60% { transform: rotate(-4deg); } 40%, 80% { transform: rotate(4deg); } }
 @keyframes salir-carta { from { transform: translateY(70px) scale(.9); opacity: 0; } }
+@keyframes desplegar { from { transform: translateY(-8px); opacity: 0; } }
 @keyframes aparecer { from { transform: scale(.9); opacity: 0; } }
 @keyframes fundido { from { opacity: 0; } }
 
@@ -511,7 +516,7 @@ function validar(participantes, asignacion) {
 // Protege de leer resultados a simple vista o en un servidor, pero quien tiene el link
 // puede abrir cualquier nombre: eso depende de la confianza en el grupo.
 const LARGO_CLAVE = 16, LARGO_IV = 12;
-const PREFIJO = "#s2-", FINAL = "-fin"; // el final permite detectar links cortados
+const PREFIJO = "#s3-", FINAL = "-fin"; // el final permite detectar links cortados
 
 function aTextoUrl(bytes) {
   return btoa(Array.from(bytes, b => String.fromCharCode(b)).join("")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -532,7 +537,7 @@ async function cifrar(claro) {
   return PREFIJO + aTextoUrl(todo) + FINAL;
 }
 
-// Devuelve { codigo, monto, fecha, lugar, personas: [{ nombre, familia }], asignacion }.
+// Devuelve { codigo, monto, fecha, lugar, nombres, asignacion }, donde nombres[i] le regala a nombres[asignacion[i]].
 // Lanza un error si el link está cortado o alterado.
 async function abrirFragmento(fragmento) {
   if (!fragmento.startsWith(PREFIJO) || !fragmento.endsWith(FINAL)) throw new Error("Link incompleto");
@@ -541,22 +546,16 @@ async function abrirFragmento(fragmento) {
   const claro = new Uint8Array(await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: todo.slice(LARGO_CLAVE, LARGO_CLAVE + LARGO_IV) }, llave, todo.slice(LARGO_CLAVE + LARGO_IV)));
   const finJson = 2 + new DataView(claro.buffer).getUint16(0);
-  const [codigo, monto, fecha, lugar, familias] = JSON.parse(new TextDecoder().decode(claro.slice(2, finJson)));
-  return { codigo, monto, fecha, lugar, asignacion: Array.from(claro.slice(finJson)),
-    personas: familias.flatMap(([familia, nombres]) => nombres.map(nombre => ({ nombre, familia }))) };
+  const [codigo, monto, fecha, lugar, nombres] = JSON.parse(new TextDecoder().decode(claro.slice(2, finJson)));
+  return { codigo, monto, fecha, lugar, nombres, asignacion: Array.from(claro.slice(finJson)) };
 }
 
 // Contenido = 2 bytes con el largo del JSON + JSON con los nombres + 1 byte por persona con su resultado.
-// Los participantes deben venir agrupados por familia. Antes de entregar el link, lo abre y lo compara.
+// Las familias no viajan en el link. Antes de entregarlo, lo abre y lo compara.
 async function crearLink(participantes, asignacion, detalles, codigo, base) {
   if (participantes.length > 255) throw new Error("El máximo es de 255 personas.");
-  const familias = new Map();
-  for (const p of participantes) {
-    if (!familias.has(p.familiaId)) familias.set(p.familiaId, [p.familia, []]);
-    familias.get(p.familiaId)[1].push(p.nombre);
-  }
   const json = new TextEncoder().encode(JSON.stringify(
-    [codigo, detalles.monto, detalles.fecha, detalles.lugar, [...familias.values()]]));
+    [codigo, detalles.monto, detalles.fecha, detalles.lugar, participantes.map(p => p.nombre)]));
   const claro = new Uint8Array(2 + json.length + asignacion.length);
   new DataView(claro.buffer).setUint16(0, json.length);
   claro.set(json, 2);
@@ -564,9 +563,8 @@ async function crearLink(participantes, asignacion, detalles, codigo, base) {
   const fragmento = await cifrar(claro);
 
   const leido = await abrirFragmento(fragmento);
-  const igual = leido.codigo === codigo && leido.personas.length === participantes.length &&
-    participantes.every((p, i) => leido.personas[i].nombre === p.nombre &&
-      leido.personas[i].familia === p.familia && leido.asignacion[i] === asignacion[i]);
+  const igual = leido.codigo === codigo && leido.nombres.length === participantes.length &&
+    participantes.every((p, i) => leido.nombres[i] === p.nombre && leido.asignacion[i] === asignacion[i]);
   if (!igual) throw new Error("El link no se pudo comprobar.");
   return base + fragmento;
 }
@@ -574,13 +572,6 @@ async function crearLink(participantes, asignacion, detalles, codigo, base) {
 // Iguala mayúsculas, tildes y espacios: "José" y " jose" cuentan como el mismo nombre.
 function comparable(texto) {
   return texto.trim().replace(/\s+/g, " ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-}
-
-// A quién le regala la persona i. La familia solo se indica si hay otra persona con el mismo nombre.
-function resultadoDe(sorteo, i) {
-  const { nombre, familia } = sorteo.personas[sorteo.asignacion[i]];
-  const repetido = sorteo.personas.filter(p => comparable(p.nombre) === comparable(nombre)).length > 1;
-  return { nombre, familia: repetido ? familia : "" };
 }
 
 /* ---------- Textos ---------- */
@@ -646,9 +637,6 @@ function mostrarVista(nombre, enfocar = true) {
   }
 })();
 
-function nombreFamilia(nombre) {
-  return /^(la )?familia\b/i.test(nombre) ? nombre : "familia " + nombre;
-}
 </script>
 
 <!-- Organizador -->
@@ -786,7 +774,7 @@ const Organizador = (() => {
     if (personas.length < MIN_PARTICIPANTES) {
       return ["Se necesitan al menos " + MIN_PARTICIPANTES + " personas para el sorteo. Ahora hay " + personas.length + "."];
     }
-    const familias = new Map(), nombres = new Set();
+    const familias = new Map(), nombres = new Map();
     for (const p of personas) {
       if (!p.familia) return ["Hay una familia sin nombre. Escríbelo para poder sortear.", "f-" + p.familiaId];
       const f = comparable(p.familia);
@@ -794,11 +782,13 @@ const Organizador = (() => {
         return ["Hay dos familias llamadas " + p.familia + ". Júntalas o cambia uno de los nombres.", "f-" + p.familiaId];
       }
       familias.set(f, p.familiaId);
-      const clave = p.familiaId + "/" + comparable(p.nombre);
-      if (nombres.has(clave)) {
-        return ["En la familia " + p.familia + " hay dos personas llamadas " + p.nombre + ". Agrega un apellido o apodo para distinguirlas.", "p-" + p.id];
+      // En el link no aparecen las familias, así que los nombres deben distinguirse por sí solos.
+      const clave = comparable(p.nombre), otra = nombres.get(clave);
+      if (otra) {
+        const donde = otra.familiaId === p.familiaId ? "en la familia " + p.familia : "en las familias " + otra.familia + " y " + p.familia;
+        return ["Hay dos personas llamadas " + p.nombre + ", " + donde + ". Agrega un apellido o apodo para distinguirlas.", "p-" + p.id];
       }
-      nombres.add(clave);
+      nombres.set(clave, p);
     }
     return null;
   }
@@ -931,7 +921,7 @@ const Participante = (() => {
   function leerNombre(s) {
     try {
       const i = JSON.parse(localStorage.getItem(CLAVE_NOMBRE + s.codigo));
-      return Number.isInteger(i) && s.personas[i] ? i : null;
+      return Number.isInteger(i) && s.nombres[i] ? i : null;
     } catch { return null; }
   }
   function guardarNombre(s, i) {
@@ -960,23 +950,26 @@ const Participante = (() => {
 
   function enfocarTitulo() { $("papelito").querySelector("h1").focus({ preventScroll: true }); }
 
-  // Paso 1: cada persona busca su nombre.
+  // Paso 1: cada persona despliega la lista y busca su nombre.
+  // Van en orden alfabético: el orden original seguiría el de las familias.
   function pintarNombres(s) {
-    const familias = new Map();
-    s.personas.forEach((p, i) => {
-      if (!familias.has(p.familia)) familias.set(p.familia, []);
-      familias.get(p.familia).push(crear("button", { type: "button", class: "boton",
-        onclick: () => { pintarCerrado(s, i); window.scrollTo(0, 0); enfocarTitulo(); } }, p.nombre));
-    });
+    const orden = s.nombres.map((_, i) => i).sort((a, b) => s.nombres[a].localeCompare(s.nombres[b], "es"));
+    const lista = crear("ul", { class: "nombres", id: "lista-nombres", hidden: true }, ...orden.map(i => crear("li", {},
+      crear("button", { type: "button", class: "boton",
+        onclick: () => { pintarCerrado(s, i); window.scrollTo(0, 0); enfocarTitulo(); } }, s.nombres[i]))));
+    const boton = crear("button", { type: "button", class: "boton principal desplegar", "aria-expanded": "false", "aria-controls": "lista-nombres",
+      onclick: () => {
+        lista.hidden = !lista.hidden;
+        boton.setAttribute("aria-expanded", String(!lista.hidden));
+      } }, "Elige tu nombre");
+    boton.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>');
     $("papelito").replaceChildren(crear("div", { class: "cerrado" },
       crear("h1", { tabindex: "-1" }, "¿Quién eres?"),
-      crear("p", { class: "entrada" }, "Toca solo tu nombre. Lo que les tocó a los demás es secreto."),
-      ...[...familias].map(([familia, botones]) => crear("section", { class: "lista-familia" },
-        crear("h2", {}, nombreFamilia(familia).replace(/^f/, "F")), crear("div", { class: "nombres" }, ...botones)))));
+      crear("p", { class: "entrada" }, "Toca solo tu nombre. Lo que les tocó a los demás es secreto."), boton, lista));
   }
 
   function cambiarPersona(s) {
-    if (leerNombre(s) !== null && !confirm("En este celular ya se abrió el regalo de " + s.personas[leerNombre(s)].nombre +
+    if (leerNombre(s) !== null && !confirm("En este celular ya se abrió el regalo de " + s.nombres[leerNombre(s)] +
       ". Elige otro nombre solo si comparten el celular.")) return;
     pintarNombres(s);
     window.scrollTo(0, 0);
@@ -985,7 +978,7 @@ const Participante = (() => {
 
   // Paso 2: el regalo cerrado.
   function pintarCerrado(s, i) {
-    const { nombre } = s.personas[i];
+    const nombre = s.nombres[i];
     const boton = crear("button", { type: "button", class: "boton principal" }, "Ver a quién me tocó");
     const cerrado = crear("div", { class: "cerrado" },
       crear("h1", { tabindex: "-1" }, "Hola " + nombre),
@@ -1011,14 +1004,12 @@ const Participante = (() => {
   // Paso 3: la carta. El resultado recién se agrega a la página aquí.
   function pintarAbierto(s, i) {
     guardarNombre(s, i);
-    const recibe = resultadoDe(s, i);
     const filas = [["Monto máximo", s.monto && textoMonto(s.monto)], ["Fecha", s.fecha && textoFecha(s.fecha)], ["Lugar", s.lugar]]
       .filter(([, valor]) => valor);
     const carta = crear("div", { class: "carta", tabindex: "-1" }, crear("div", { class: "carta-papel" },
-      crear("h1", {}, "Hola " + s.personas[i].nombre),
+      crear("h1", {}, "Hola " + s.nombres[i]),
       crear("p", { class: "entrada" }, "Te tocó regalarle a:"),
-      crear("p", { class: "tocado" }, recibe.nombre),
-      recibe.familia ? crear("p", { class: "suave", style: "margin-top:.4rem" }, nombreFamilia(recibe.familia)) : null,
+      crear("p", { class: "tocado" }, s.nombres[s.asignacion[i]]),
       filas.length ? crear("dl", { class: "detalles" },
         ...filas.map(([t, v]) => crear("div", {}, crear("dt", {}, t), crear("dd", {}, v)))) : null,
       crear("p", { class: "recordatorio" }, "Guarda el secreto. Si se te olvida, vuelve a abrir el mismo link."),
@@ -1053,8 +1044,8 @@ const Participante = (() => {
     mostrarVista("participante");
     $("cinta-prueba").hidden = false;
     const personas = [["Elena", "Rojas"], ["Tomás", "Rojas"], ["Julia", "Rojas"], ["Marta", "Vidal"], ["Hugo", "Vidal"], ["Raúl", "Lagos"], ["Inés", "Lagos"]]
-      .map(([nombre, familia], id) => ({ id, nombre, familia, familiaId: familia }));
-    pintarNombres({ codigo: EJEMPLO, personas, asignacion: sortear(personas),
+      .map(([nombre, familiaId], id) => ({ id, nombre, familiaId }));
+    pintarNombres({ codigo: EJEMPLO, nombres: personas.map(p => p.nombre), asignacion: sortear(personas),
       monto: "15000", fecha: new Date().getFullYear() + "-12-24", lugar: "Casa de la abuela" });
     $("pie-papelito").replaceChildren(
       crear("button", { type: "button", class: "boton ancho", onclick: () => { location.hash = ""; } }, "Salir del ejemplo"));

@@ -8,8 +8,8 @@ const assert = require("assert/strict");
 const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const bloque = html.match(/<script id="motor">([\s\S]*?)<\/script>/);
 assert.ok(bloque, "No se encontró el bloque <script id=\"motor\"> en index.html");
-const { sortear, validar, hungaro, minimoMismaFamilia, enteroAlAzar, crearLink, abrirFragmento, resultadoDe, mensajeWhatsApp } =
-  new Function(bloque[1] + "\nreturn { sortear, validar, hungaro, minimoMismaFamilia, enteroAlAzar, crearLink, abrirFragmento, resultadoDe, mensajeWhatsApp };")();
+const { sortear, validar, hungaro, minimoMismaFamilia, enteroAlAzar, crearLink, abrirFragmento, mensajeWhatsApp } =
+  new Function(bloque[1] + "\nreturn { sortear, validar, hungaro, minimoMismaFamilia, enteroAlAzar, crearLink, abrirFragmento, mensajeWhatsApp };")();
 
 const grupo = tamanos => tamanos.flatMap((t, f) =>
   Array.from({ length: t }, (_, i) => ({ id: f + "-" + i, nombre: "P" + f + "_" + i, familiaId: f, familia: "F" + f })));
@@ -127,9 +127,10 @@ prueba("El link del grupo le muestra a cada persona su resultado y no revela nad
   const fragmento = new URL(link).hash;
   const sorteo = await abrirFragmento(fragmento);
   personas.forEach((p, i) => {
-    assert.equal(sorteo.personas[i].nombre, p.nombre);
-    assert.equal(resultadoDe(sorteo, i).nombre, personas[asignacion[i]].nombre);
+    assert.equal(sorteo.nombres[i], p.nombre);
+    assert.equal(sorteo.nombres[sorteo.asignacion[i]], personas[asignacion[i]].nombre);
   });
+  for (const p of personas) assert.ok(!JSON.stringify(sorteo).includes(p.familia), "La familia viaja en el link");
   assert.deepEqual([sorteo.codigo, sorteo.monto, sorteo.fecha, sorteo.lugar], ["K7F2", "15000", "2026-12-24", "Casa de la abuela"]);
   const decodificado = Buffer.from(fragmento.slice(4, -4), "base64url").toString("utf8");
   for (const p of personas) assert.ok(!link.includes(p.nombre) && !decodificado.includes(p.nombre), "Se lee un nombre en el link");
@@ -139,15 +140,6 @@ prueba("El link del grupo le muestra a cada persona su resultado y no revela nad
   await assert.rejects(abrirFragmento(alterado), "Aceptó un link alterado");
   const grande = grupo([8, 6, 6, 4]);
   return "    Largo del link con 24 personas: " + (await crearLink(grande, sortear(grande), detalles, "K7F2", "https://ejemplo.cl/")).length + " caracteres";
-});
-
-prueba("La familia de quien recibe solo aparece si el nombre se repite", () => {
-  const personas = [["María", "Rojas"], ["Hugo", "Rojas"], ["maria", "Vidal"], ["Elena", "Vidal"]]
-    .map(([nombre, familia]) => ({ nombre, familia }));
-  const sorteo = { personas, asignacion: [2, 3, 1, 0] };
-  assert.deepEqual(personas.map((_, i) => resultadoDe(sorteo, i)), [
-    { nombre: "maria", familia: "Vidal" }, { nombre: "Elena", familia: "" },
-    { nombre: "Hugo", familia: "" }, { nombre: "María", familia: "Rojas" }]);
 });
 
 prueba("El mensaje de WhatsApp termina con el link", () => {
