@@ -8,8 +8,8 @@ const assert = require("assert/strict");
 const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const bloque = html.match(/<script id="motor">([\s\S]*?)<\/script>/);
 assert.ok(bloque, "No se encontró el bloque <script id=\"motor\"> en index.html");
-const { sortear, validar, hungaro, minimoMismaFamilia, enteroAlAzar, crearLinks, abrirFragmento, mensajeWhatsApp } =
-  new Function(bloque[1] + "\nreturn { sortear, validar, hungaro, minimoMismaFamilia, enteroAlAzar, crearLinks, abrirFragmento, mensajeWhatsApp };")();
+const { sortear, validar, hungaro, minimoMismaFamilia, enteroAlAzar, crearLink, abrirFragmento, resultadoDe, mensajeWhatsApp } =
+  new Function(bloque[1] + "\nreturn { sortear, validar, hungaro, minimoMismaFamilia, enteroAlAzar, crearLink, abrirFragmento, resultadoDe, mensajeWhatsApp };")();
 
 const grupo = tamanos => tamanos.flatMap((t, f) =>
   Array.from({ length: t }, (_, i) => ({ id: f + "-" + i, nombre: "P" + f + "_" + i, familiaId: f, familia: "F" + f })));
@@ -118,43 +118,40 @@ prueba("La validación rechaza sorteos malos", () => {
   assert.throws(() => sortear(grupo([1, 1])), /al menos 3/);
 });
 
-prueba("Los links abren bien, miden lo mismo y no revelan nombres", async () => {
-  const personas = [["Ana", "Pérez"], ["Maximiliano Ignacio", "Pérez"], ["José 🎅", "Ñandú"], ["Li", "Goicoechea"]]
+prueba("El link del grupo le muestra a cada persona su resultado y no revela nada a simple vista", async () => {
+  const personas = [["Ana", "Pérez"], ["Maximiliano Ignacio", "Pérez"], ["José 🎅", "Ñandú"], ["Carolina", "Goicoechea"]]
     .map(([nombre, familia], i) => ({ id: String(i), nombre, familiaId: familia, familia }));
   const detalles = { monto: "15000", fecha: "2026-12-24", lugar: "Casa de la abuela" };
   const asignacion = sortear(personas);
-  const links = await crearLinks(personas, asignacion, detalles, "K7F2", "https://ejemplo.cl/");
-  assert.equal(new Set(links.map(l => l.link.length)).size, 1, "El largo del link delata el nombre");
-  assert.equal(new Set(links.map(l => l.link.slice(24, 45))).size, links.length, "Hay claves repetidas");
-  for (const [i, { link }] of links.entries()) {
-    const fragmento = new URL(link).hash;
-    const leido = await abrirFragmento(fragmento);
-    assert.equal(leido.nombre, personas[i].nombre);
-    assert.equal(leido.persona, personas[asignacion[i]].nombre);
-    assert.equal(leido.lugar, detalles.lugar);
-    const decodificado = Buffer.from(fragmento.slice(4, -4), "base64url").toString("utf8");
-    for (const p of personas.filter(p => p.nombre.length > 2)) {
-      assert.ok(!link.includes(p.nombre) && !decodificado.includes(p.nombre), "Se lee un nombre en el link");
-    }
-    await assert.rejects(abrirFragmento(fragmento.slice(0, -10)), "Aceptó un link cortado");
-    const alterado = fragmento.slice(0, 60) + (fragmento[60] === "A" ? "B" : "A") + fragmento.slice(61);
-    await assert.rejects(abrirFragmento(alterado), "Aceptó un link alterado");
-  }
-  return "    Largo de cada link: " + links[0].link.length + " caracteres";
+  const link = await crearLink(personas, asignacion, detalles, "K7F2", "https://ejemplo.cl/");
+  const fragmento = new URL(link).hash;
+  const sorteo = await abrirFragmento(fragmento);
+  personas.forEach((p, i) => {
+    assert.equal(sorteo.personas[i].nombre, p.nombre);
+    assert.equal(resultadoDe(sorteo, i).nombre, personas[asignacion[i]].nombre);
+  });
+  assert.deepEqual([sorteo.codigo, sorteo.monto, sorteo.fecha, sorteo.lugar], ["K7F2", "15000", "2026-12-24", "Casa de la abuela"]);
+  const decodificado = Buffer.from(fragmento.slice(4, -4), "base64url").toString("utf8");
+  for (const p of personas) assert.ok(!link.includes(p.nombre) && !decodificado.includes(p.nombre), "Se lee un nombre en el link");
+  assert.notEqual(await crearLink(personas, asignacion, detalles, "K7F2", "https://ejemplo.cl/"), link, "La clave se repite");
+  await assert.rejects(abrirFragmento(fragmento.slice(0, -10)), "Aceptó un link cortado");
+  const alterado = fragmento.slice(0, 60) + (fragmento[60] === "A" ? "B" : "A") + fragmento.slice(61);
+  await assert.rejects(abrirFragmento(alterado), "Aceptó un link alterado");
+  const grande = grupo([8, 6, 6, 4]);
+  return "    Largo del link con 24 personas: " + (await crearLink(grande, sortear(grande), detalles, "K7F2", "https://ejemplo.cl/")).length + " caracteres";
 });
 
-prueba("La familia de quien recibe solo aparece si el nombre se repite", async () => {
-  const personas = [["María", "Rojas"], ["maria", "Vidal"], ["Hugo", "Rojas"], ["Elena", "Vidal"]]
-    .map(([nombre, familia], i) => ({ id: String(i), nombre, familiaId: familia, familia }));
-  const links = await crearLinks(personas, [1, 2, 3, 0], { monto: "", fecha: "", lugar: "" }, "K7F2", "https://ejemplo.cl/");
-  const leidos = await Promise.all(links.map(l => abrirFragmento(new URL(l.link).hash)));
-  assert.deepEqual(leidos.map(l => [l.persona, l.personaFamilia]),
-    [["maria", "Vidal"], ["Hugo", ""], ["Elena", ""], ["María", "Rojas"]]);
+prueba("La familia de quien recibe solo aparece si el nombre se repite", () => {
+  const personas = [["María", "Rojas"], ["Hugo", "Rojas"], ["maria", "Vidal"], ["Elena", "Vidal"]]
+    .map(([nombre, familia]) => ({ nombre, familia }));
+  const sorteo = { personas, asignacion: [2, 3, 1, 0] };
+  assert.deepEqual(personas.map((_, i) => resultadoDe(sorteo, i)), [
+    { nombre: "maria", familia: "Vidal" }, { nombre: "Elena", familia: "" },
+    { nombre: "Hugo", familia: "" }, { nombre: "María", familia: "Rojas" }]);
 });
 
-prueba("El mensaje de WhatsApp es el acordado", () => {
-  assert.equal(mensajeWhatsApp("Ana", "https://x.cl/#a"),
-    "Hola Ana! 🎄 Este es tu link del amigo secreto familiar. Ábrelo cuando estés solo/a, no se lo muestres a nadie 🤫 https://x.cl/#a");
+prueba("El mensaje de WhatsApp termina con el link", () => {
+  assert.ok(mensajeWhatsApp("https://x.cl/#a").endsWith(" https://x.cl/#a"));
 });
 
 (async () => {

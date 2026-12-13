@@ -65,7 +65,7 @@ p { margin: 0; }
 /* Campos */
 .campo { display: block; margin-top: 1.1rem; }
 .campo > span { display: block; font-weight: 650; margin-bottom: .35rem; }
-input, select {
+input {
   width: 100%; min-height: 3.5rem; padding: .5rem .85rem;
   font: inherit; color: var(--tinta); background: var(--papel);
   border: 2px solid var(--borde-campo); border-radius: 8px;
@@ -115,13 +115,7 @@ input[type="date"] { -webkit-appearance: none; appearance: none; display: block;
 .aviso.error { background: #FDECEE; border-color: var(--baya); margin-top: 1rem; }
 .aviso strong { display: block; }
 
-/* Lista de links */
-.links { list-style: none; margin: 1rem 0 0; padding: 0; background: var(--papel); border-radius: 8px; }
-.links li { padding: 1.1rem 1rem; border-top: 2px solid var(--nieve); }
-.links li:first-child { border-top: 0; }
-.links .nombre { font-weight: 750; font-size: 1.4rem; line-height: 1.2; }
-.acciones { display: grid; gap: .6rem; margin-top: .75rem; }
-@media (min-width: 34rem) { .acciones { grid-template-columns: 1fr 1.4fr; } }
+.pila { display: grid; gap: .75rem; margin-top: 1rem; }
 .codigo { font-weight: 800; letter-spacing: .08em; }
 
 /* Luces: franja superior en todas las pantallas menos el modo prueba */
@@ -152,6 +146,11 @@ body.participante .carta :focus-visible { outline-color: var(--foco); }
 .cerrado { text-align: center; color: #fff; }
 .cerrado h1, .cerrado p, .pie-papelito { text-shadow: 0 0 4px var(--noche), 0 1px 10px var(--noche); }
 .cerrado h1 { font-size: 2.75rem; color: #fff; }
+.cerrado .otra-persona { margin-top: .75rem; color: #fff; }
+.lista-familia { margin-top: 1.5rem; text-align: left; }
+.lista-familia h2 { font-size: 1.25rem; color: #fff; text-shadow: 0 0 4px var(--noche), 0 1px 10px var(--noche); }
+.nombres { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .6rem; margin-top: .6rem; }
+.nombres .boton { min-width: 0; padding-inline: .6rem; border-color: var(--papel); overflow-wrap: anywhere; }
 .regalo { display: block; width: min(15rem, 62vw, 30vh); margin: 1.75rem auto 1rem; overflow: visible; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .regalo g { transform-box: view-box; }
 .regalo .caja { transform-origin: 110px 200px; }
@@ -253,11 +252,11 @@ tr.misma { background: var(--fila-amarilla); }
   <!-- 1. Organizador -->
   <div id="vista-organizador" hidden>
     <h1 tabindex="-1">Amigo secreto</h1>
-    <p class="entrada">Anota a las familias, haz el sorteo y mándale a cada persona su link. Los resultados no se muestran en esta pantalla, ni siquiera a ti.</p>
+    <p class="entrada">Anota a las familias, haz el sorteo y manda el link al grupo familiar. Cada persona lo abre, toca su nombre y ve a quién le tocó.</p>
 
     <div id="aviso-archivo" class="aviso atencion entrada" hidden>
       <strong>Estás viendo el archivo en tu computador.</strong>
-      Para hacer el sorteo real, abre la página publicada en internet. Desde aquí los links no les funcionarían a los demás. El modo prueba sí funciona.
+      Para hacer el sorteo real, abre la página publicada en internet. Desde aquí el link no les funcionaría a los demás. El modo prueba sí funciona.
     </div>
 
     <section class="bloque" aria-labelledby="t-familias">
@@ -267,16 +266,9 @@ tr.misma { background: var(--fila-amarilla); }
       <button type="button" class="boton ancho" id="agregar-familia" style="margin-top:1.25rem">Agregar otra familia</button>
     </section>
 
-    <section class="bloque" aria-labelledby="t-yo">
-      <h2 id="t-yo">¿Quién eres tú?</h2>
-      <p class="suave" id="ayuda-yo">Así sabremos cuál es tu link.</p>
-      <label class="campo"><span class="solo-lector">¿Quién eres tú?</span>
-        <select id="yo" aria-describedby="ayuda-yo"></select></label>
-    </section>
-
     <section class="bloque" aria-labelledby="t-detalles">
       <h2 id="t-detalles">Datos del intercambio</h2>
-      <p class="suave">Son opcionales. Si los llenas, cada persona los verá en su link.</p>
+      <p class="suave">Son opcionales. Si los llenas, cada persona los verá junto a su resultado.</p>
       <label class="campo"><span>Monto máximo del regalo</span>
         <input id="monto" type="text" maxlength="30" autocomplete="off" placeholder="Por ejemplo: $15.000"></label>
       <label class="campo"><span>Fecha</span>
@@ -294,37 +286,41 @@ tr.misma { background: var(--fila-amarilla); }
 
     <section class="bloque" aria-labelledby="t-prueba">
       <h2 id="t-prueba">¿Quieres ver cómo funciona?</h2>
-      <p>Mira la pantalla que recibirá cada persona, con nombres inventados.</p>
+      <p>Mira lo que aparece al abrir el link, con nombres inventados.</p>
       <button type="button" class="boton ancho" id="ir-ejemplo" style="margin-top:1rem">Ver lo que verán los demás</button>
       <p style="margin-top:1.5rem">El modo prueba sortea con familias inventadas y muestra la tabla completa.</p>
       <button type="button" class="boton ancho" id="ir-prueba" style="margin-top:1rem">Abrir modo prueba</button>
     </section>
   </div>
 
-  <!-- 2. Links del sorteo -->
+  <!-- 2. Link del sorteo -->
   <div id="vista-links" hidden>
     <h1 tabindex="-1">Sorteo listo</h1>
     <p class="aviso entrada" id="resumen"></p>
-    <p class="entrada">Código de este sorteo: <span class="codigo" id="codigo"></span>. Cada persona verá el mismo código en su link.</p>
-    <p id="aviso-local" class="aviso atencion entrada" hidden>Esta es una dirección de prueba en tu computador. Estos links no les funcionarán a otras personas.</p>
+    <p id="aviso-local" class="aviso atencion entrada" hidden>Esta es una dirección de prueba en tu computador. El link no les funcionará a otras personas.</p>
+
+    <section class="bloque" aria-labelledby="t-mandar">
+      <h2 id="t-mandar">Manda el link al grupo familiar</h2>
+      <p>Es el mismo link para todos. Cada persona lo abre cuando quiera y toca su nombre.</p>
+      <div class="pila">
+        <a class="boton principal" id="compartir">Compartir por WhatsApp</a>
+        <button type="button" class="boton ancho" id="copiar">Copiar link</button>
+      </div>
+      <p class="suave entrada">Si WhatsApp no se abre, copia el link y pégalo en el grupo.</p>
+      <p class="solo-lector" id="estado-copia" role="status"></p>
+    </section>
+
+    <section class="bloque" aria-labelledby="t-mio">
+      <h2 id="t-mio">Mira a quién te tocó</h2>
+      <p>Abre el link tú también y toca solo tu nombre.</p>
+      <button type="button" class="boton lleno ancho" id="abrir" style="margin-top:1rem">Abrir el link</button>
+    </section>
 
     <section class="bloque" aria-labelledby="t-guardar">
-      <h2 id="t-guardar">Guarda la lista</h2>
-      <p>Si cierras esta página sin descargarla, perderás los links y habrá que sortear de nuevo.</p>
-      <button type="button" class="boton lleno ancho" id="descargar" style="margin-top:1rem">Descargar lista de links</button>
-    </section>
-
-    <section class="bloque" id="bloque-mio" aria-labelledby="t-mio">
-      <h2 id="t-mio">Tu link</h2>
-      <p>Ábrelo para comprobar que funciona. Solo verás a quién te tocó a ti.</p>
-      <button type="button" class="boton lleno ancho" id="abrir-mio" style="margin-top:1rem">Abrir mi link</button>
-    </section>
-
-    <section class="bloque" aria-labelledby="t-links">
-      <h2 id="t-links">Manda a cada persona su link</h2>
-      <p>El sorteo ya está hecho: cada persona puede abrir su link cuando quiera, en cualquier orden. No abras los de los demás. Si WhatsApp no se abre, copia el link y pégalo en el chat.</p>
-      <ul class="links" id="lista-links"></ul>
-      <p class="solo-lector" id="estado-copia" role="status"></p>
+      <h2 id="t-guardar">Guarda una copia</h2>
+      <p>Si cierras esta página sin haber mandado ni guardado el link, habrá que sortear de nuevo.</p>
+      <button type="button" class="boton ancho" id="descargar" style="margin-top:1rem">Descargar el link</button>
+      <p class="entrada">Código de este sorteo: <span class="codigo" id="codigo"></span>. Todos deben ver el mismo código en su pantalla.</p>
     </section>
 
     <section class="bloque">
@@ -509,23 +505,22 @@ function validar(participantes, asignacion) {
   return { ok: errores.length === 0, errores, n, misma, minimo };
 }
 
-/* ---------- Cifrado de los links ---------- */
+/* ---------- Cifrado del link ---------- */
 
-const LARGO_CLAVE = 16, LARGO_IV = 12, BLOQUE = 64;
-const PREFIJO = "#s1-", FINAL = "-fin"; // el final permite detectar links cortados
+// Un solo link lleva el sorteo completo, cifrado, con la clave en el mismo fragmento (#).
+// Protege de leer resultados a simple vista o en un servidor, pero quien tiene el link
+// puede abrir cualquier nombre: eso depende de la confianza en el grupo.
+const LARGO_CLAVE = 16, LARGO_IV = 12;
+const PREFIJO = "#s2-", FINAL = "-fin"; // el final permite detectar links cortados
 
 function aTextoUrl(bytes) {
-  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return btoa(Array.from(bytes, b => String.fromCharCode(b)).join("")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 function aBytes(texto) {
   return Uint8Array.from(atob(texto.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
 }
 
-// Contenido = 2 bytes con el largo + JSON + ceros hasta completar `tamano`.
-async function cifrar(json, tamano) {
-  const claro = new Uint8Array(tamano);
-  new DataView(claro.buffer).setUint16(0, json.length);
-  claro.set(json, 2);
+async function cifrar(claro) {
   const clave = crypto.getRandomValues(new Uint8Array(LARGO_CLAVE));
   const iv = crypto.getRandomValues(new Uint8Array(LARGO_IV));
   const llave = await crypto.subtle.importKey("raw", clave, "AES-GCM", false, ["encrypt"]);
@@ -537,19 +532,43 @@ async function cifrar(json, tamano) {
   return PREFIJO + aTextoUrl(todo) + FINAL;
 }
 
+// Devuelve { codigo, monto, fecha, lugar, personas: [{ nombre, familia }], asignacion }.
 // Lanza un error si el link está cortado o alterado.
 async function abrirFragmento(fragmento) {
   if (!fragmento.startsWith(PREFIJO) || !fragmento.endsWith(FINAL)) throw new Error("Link incompleto");
   const todo = aBytes(fragmento.slice(PREFIJO.length, -FINAL.length));
-  const clave = todo.slice(0, LARGO_CLAVE);
-  const iv = todo.slice(LARGO_CLAVE, LARGO_CLAVE + LARGO_IV);
-  const llave = await crypto.subtle.importKey("raw", clave, "AES-GCM", false, ["decrypt"]);
+  const llave = await crypto.subtle.importKey("raw", todo.slice(0, LARGO_CLAVE), "AES-GCM", false, ["decrypt"]);
   const claro = new Uint8Array(await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv }, llave, todo.slice(LARGO_CLAVE + LARGO_IV)));
-  const largo = new DataView(claro.buffer).getUint16(0);
-  const [nombre, familia, persona, personaFamilia, monto, fecha, lugar, codigo] =
-    JSON.parse(new TextDecoder().decode(claro.slice(2, 2 + largo)));
-  return { nombre, familia, persona, personaFamilia, monto, fecha, lugar, codigo };
+    { name: "AES-GCM", iv: todo.slice(LARGO_CLAVE, LARGO_CLAVE + LARGO_IV) }, llave, todo.slice(LARGO_CLAVE + LARGO_IV)));
+  const finJson = 2 + new DataView(claro.buffer).getUint16(0);
+  const [codigo, monto, fecha, lugar, familias] = JSON.parse(new TextDecoder().decode(claro.slice(2, finJson)));
+  return { codigo, monto, fecha, lugar, asignacion: Array.from(claro.slice(finJson)),
+    personas: familias.flatMap(([familia, nombres]) => nombres.map(nombre => ({ nombre, familia }))) };
+}
+
+// Contenido = 2 bytes con el largo del JSON + JSON con los nombres + 1 byte por persona con su resultado.
+// Los participantes deben venir agrupados por familia. Antes de entregar el link, lo abre y lo compara.
+async function crearLink(participantes, asignacion, detalles, codigo, base) {
+  if (participantes.length > 255) throw new Error("El máximo es de 255 personas.");
+  const familias = new Map();
+  for (const p of participantes) {
+    if (!familias.has(p.familiaId)) familias.set(p.familiaId, [p.familia, []]);
+    familias.get(p.familiaId)[1].push(p.nombre);
+  }
+  const json = new TextEncoder().encode(JSON.stringify(
+    [codigo, detalles.monto, detalles.fecha, detalles.lugar, [...familias.values()]]));
+  const claro = new Uint8Array(2 + json.length + asignacion.length);
+  new DataView(claro.buffer).setUint16(0, json.length);
+  claro.set(json, 2);
+  claro.set(asignacion, 2 + json.length);
+  const fragmento = await cifrar(claro);
+
+  const leido = await abrirFragmento(fragmento);
+  const igual = leido.codigo === codigo && leido.personas.length === participantes.length &&
+    participantes.every((p, i) => leido.personas[i].nombre === p.nombre &&
+      leido.personas[i].familia === p.familia && leido.asignacion[i] === asignacion[i]);
+  if (!igual) throw new Error("El link no se pudo comprobar.");
+  return base + fragmento;
 }
 
 // Iguala mayúsculas, tildes y espacios: "José" y " jose" cuentan como el mismo nombre.
@@ -557,28 +576,11 @@ function comparable(texto) {
   return texto.trim().replace(/\s+/g, " ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
-// Crea un link por persona y comprueba que cada uno se abra bien antes de entregarlos.
-// Todos miden lo mismo: si no, un link más largo delataría un nombre más largo.
-async function crearLinks(participantes, asignacion, detalles, codigo, base) {
-  const nombres = participantes.map(p => comparable(p.nombre));
-  const textos = participantes.map((da, i) => {
-    const recibe = participantes[asignacion[i]];
-    // La familia de quien recibe solo se incluye si hay otra persona con el mismo nombre.
-    const repetido = nombres.filter(n => n === nombres[asignacion[i]]).length > 1;
-    return JSON.stringify([da.nombre, da.familia, recibe.nombre, repetido ? recibe.familia : "",
-      detalles.monto, detalles.fecha, detalles.lugar, codigo]);
-  });
-  const datos = textos.map(t => new TextEncoder().encode(t));
-  const tamano = Math.ceil((2 + Math.max(...datos.map(d => d.length))) / BLOQUE) * BLOQUE;
-  const links = [];
-  for (let i = 0; i < datos.length; i++) {
-    const fragmento = await cifrar(datos[i], tamano);
-    const leido = await abrirFragmento(fragmento);
-    if (JSON.stringify(Object.values(leido)) !== textos[i]) throw new Error("Un link no se pudo comprobar.");
-    links.push({ id: participantes[i].id, nombre: participantes[i].nombre,
-      familia: participantes[i].familia, link: base + fragmento });
-  }
-  return links;
+// A quién le regala la persona i. La familia solo se indica si hay otra persona con el mismo nombre.
+function resultadoDe(sorteo, i) {
+  const { nombre, familia } = sorteo.personas[sorteo.asignacion[i]];
+  const repetido = sorteo.personas.filter(p => comparable(p.nombre) === comparable(nombre)).length > 1;
+  return { nombre, familia: repetido ? familia : "" };
 }
 
 /* ---------- Textos ---------- */
@@ -595,9 +597,9 @@ function textoResumen(informe) {
     " (el mínimo posible con estas familias era " + informe.minimo + ").";
 }
 
-function mensajeWhatsApp(nombre, link) {
-  return "Hola " + nombre + "! 🎄 Este es tu link del amigo secreto familiar. " +
-    "Ábrelo cuando estés solo/a, no se lo muestres a nadie 🤫 " + link;
+function mensajeWhatsApp(link) {
+  return "Hola familia! 🎄 Este es el link de nuestro amigo secreto. Ábrelo cuando estés solo/a, " +
+    "toca tu nombre y no le muestres a nadie quién te tocó 🤫 " + link;
 }
 </script>
 
@@ -649,12 +651,12 @@ function nombreFamilia(nombre) {
 }
 </script>
 
-<!-- Organizador y links -->
+<!-- Organizador -->
 <script>
 "use strict";
 const Organizador = (() => {
   const CLAVE_DATOS = "amigo-secreto-familias";  // localStorage: solo lo que se escribió en el formulario
-  const CLAVE_LINKS = "amigo-secreto-links";     // sessionStorage: solo nombres y links cifrados
+  const CLAVE_LINKS = "amigo-secreto-link";     // sessionStorage: solo el link cifrado
   const ES_ARCHIVO = location.protocol === "file:";
   const ES_LOCAL = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 
@@ -667,7 +669,7 @@ const Organizador = (() => {
   let abriendoWhatsApp = false;
 
   function leerDatos() {
-    const inicial = { familias: [nuevaFamilia()], yo: "", monto: "", fecha: "", lugar: "" };
+    const inicial = { familias: [nuevaFamilia()], monto: "", fecha: "", lugar: "" };
     try {
       const guardado = JSON.parse(localStorage.getItem(CLAVE_DATOS));
       return guardado && Array.isArray(guardado.familias) ? { ...inicial, ...guardado } : inicial;
@@ -679,7 +681,7 @@ const Organizador = (() => {
   function leerSorteo() {
     try {
       const s = JSON.parse(sessionStorage.getItem(CLAVE_LINKS));
-      return s && Array.isArray(s.links) ? s : null;
+      return s && s.link ? s : null;
     } catch { return null; }
   }
   function guardarSorteo() {
@@ -757,15 +759,6 @@ const Organizador = (() => {
     $("agregar-familia").focus({ preventScroll: true });
   }
 
-  function pintarSelector(personas) {
-    if (datos.yo !== "no" && !personas.some(p => p.id === datos.yo)) datos.yo = "";
-    $("yo").replaceChildren(
-      crear("option", { value: "" }, "Elige tu nombre"),
-      ...personas.map(p => crear("option", { value: p.id }, p.nombre + (p.familia ? " (" + p.familia + ")" : ""))),
-      crear("option", { value: "no" }, "Solo organizo, no participo"));
-    $("yo").value = datos.yo;
-  }
-
   function actualizar() {
     const personas = participantes();
     const faltan = personas.length < MIN_PARTICIPANTES;
@@ -775,7 +768,6 @@ const Organizador = (() => {
       : textoMinimo(minimo);
     $("aviso-minimo").classList.toggle("atencion", faltan || minimo > 0);
     $("error-sorteo").hidden = true;
-    pintarSelector(personas);
     guardarDatos();
   }
 
@@ -808,15 +800,14 @@ const Organizador = (() => {
       }
       nombres.add(clave);
     }
-    if (!datos.yo) return ["Elige tu nombre en «¿Quién eres tú?» para saber cuál es tu link.", "yo"];
     return null;
   }
 
   // Aquí la asignación existe solo como variable local: no se guarda, no se muestra
-  // y desaparece al terminar la función. Solo salen los links cifrados.
+  // y desaparece al terminar la función. Solo sale el link cifrado.
   async function realizarSorteo() {
-    if (ES_ARCHIVO) return mostrarError("El sorteo real solo funciona en la página publicada en internet. Desde este archivo los links no les servirían a los demás.");
-    if (!crypto.subtle) return mostrarError("Este navegador no puede proteger los links aquí. Abre la página con una dirección que empiece con https.");
+    if (ES_ARCHIVO) return mostrarError("El sorteo real solo funciona en la página publicada en internet. Desde este archivo el link no les serviría a los demás.");
+    if (!crypto.subtle) return mostrarError("Este navegador no puede proteger el link aquí. Abre la página con una dirección que empiece con https.");
     const personas = participantes();
     const problema = problemaEnDatos(personas);
     if (problema) return mostrarError(...problema);
@@ -828,73 +819,68 @@ const Organizador = (() => {
       if (!informe.ok) throw new Error(informe.errores.join(" "));
       const codigo = codigoAlAzar();
       const detalles = { monto: limpio(datos.monto), fecha: datos.fecha, lugar: limpio(datos.lugar) };
-      const links = await crearLinks(personas, asignacion, detalles, codigo, location.href.split(/[?#]/)[0]);
-      sorteo = { codigo, resumen: textoResumen(informe), yo: datos.yo, descargado: false, links };
+      const link = await crearLink(personas, asignacion, detalles, codigo, location.href.split(/[?#]/)[0]);
+      sorteo = { codigo, resumen: textoResumen(informe), guardado: false, link };
       guardarSorteo();
-      mostrarLinks();
+      mostrarLink();
     } catch (error) {
-      mostrarError("El sorteo no pasó la revisión y no se creó ningún link. " + error.message + " Inténtalo otra vez.");
+      mostrarError("El sorteo no pasó la revisión y no se creó el link. " + error.message + " Inténtalo otra vez.");
     } finally {
       $("sortear").disabled = false;
     }
   }
 
-  /* ---------- Lista de links ---------- */
+  /* ---------- Link del sorteo ---------- */
 
-  function mostrarLinks() {
+  function mostrarLink() {
     $("resumen").textContent = sorteo.resumen;
     $("codigo").textContent = sorteo.codigo;
     $("aviso-local").hidden = !ES_LOCAL;
-    $("bloque-mio").hidden = !sorteo.links.some(l => l.id === sorteo.yo);
-    $("lista-links").replaceChildren(...sorteo.links.map(l =>
-      crear("li", {},
-        crear("p", { class: "nombre" }, l.nombre + (l.id === sorteo.yo ? " (tú)" : "")),
-        crear("p", { class: "suave" }, nombreFamilia(l.familia)),
-        crear("div", { class: "acciones" },
-          crear("button", { type: "button", class: "boton", onclick: e => copiar(e.currentTarget, l) },
-            "Copiar link", crear("span", { class: "solo-lector" }, " de " + l.nombre)),
-          // whatsapp:// abre la app directamente; wa.me pasaría el link por una dirección web.
-          crear("a", { class: "boton lleno", href: "whatsapp://send?text=" + encodeURIComponent(mensajeWhatsApp(l.nombre, l.link)),
-            onclick: () => { abriendoWhatsApp = true; setTimeout(() => { abriendoWhatsApp = false; }, 1500); } },
-            "Compartir por WhatsApp", crear("span", { class: "solo-lector" }, " con " + l.nombre))))));
+    // whatsapp:// abre la app directamente; wa.me pasaría el link por una dirección web.
+    $("compartir").href = "whatsapp://send?text=" + encodeURIComponent(mensajeWhatsApp(sorteo.link));
     mostrarVista("links");
   }
 
-  async function copiar(boton, l) {
+  function marcarGuardado() {
+    sorteo.guardado = true;
+    guardarSorteo();
+  }
+
+  async function copiar() {
+    const boton = $("copiar");
     let copiado = true;
-    try { await navigator.clipboard.writeText(l.link); }
+    try { await navigator.clipboard.writeText(sorteo.link); }
     catch {
       const area = crear("textarea", { readonly: true, style: "position:fixed;top:0;opacity:0" });
-      area.value = l.link;
+      area.value = sorteo.link;
       document.body.append(area);
       area.select();
       copiado = document.execCommand("copy");
       area.remove();
     }
-    if (!copiado) { prompt("Copia este link:", l.link); return; }
-    $("estado-copia").textContent = "Link de " + l.nombre + " copiado";
-    boton.firstChild.data = "Copiado ✓";
+    if (!copiado) { prompt("Copia este link:", sorteo.link); return; }
+    marcarGuardado();
+    $("estado-copia").textContent = "Link copiado";
+    boton.textContent = "Copiado ✓";
     clearTimeout(boton.espera);
-    boton.espera = setTimeout(() => { boton.firstChild.data = "Copiar link"; }, 2500);
+    boton.espera = setTimeout(() => { boton.textContent = "Copiar link"; $("estado-copia").textContent = ""; }, 2500);
   }
 
   function descargar() {
-    const lineas = ["AMIGO SECRETO - Lista de links", "Código del sorteo: " + sorteo.codigo, "",
-      "Cada link muestra el resultado de esa persona. No abras los de los demás.", "",
-      ...sorteo.links.flatMap(l => [l.nombre + " (" + nombreFamilia(l.familia) + ")", l.link, ""])];
+    const lineas = ["AMIGO SECRETO", "Código del sorteo: " + sorteo.codigo, "",
+      "Link para toda la familia. Cada persona lo abre y toca solo su nombre:", sorteo.link, ""];
     // El BOM inicial asegura que las tildes se vean bien en cualquier editor.
-    const url = URL.createObjectURL(new Blob(["﻿" + lineas.join("\r\n")], { type: "text/plain;charset=utf-8" }));
-    const enlace = crear("a", { href: url, download: "links-amigo-secreto-" + sorteo.codigo + ".txt" });
+    const url = URL.createObjectURL(new Blob(["\ufeff" + lineas.join("\r\n")], { type: "text/plain;charset=utf-8" }));
+    const enlace = crear("a", { href: url, download: "link-amigo-secreto-" + sorteo.codigo + ".txt" });
     document.body.append(enlace);
     enlace.click();
     enlace.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
-    sorteo.descargado = true;
-    guardarSorteo();
+    marcarGuardado();
   }
 
   function volverASortear() {
-    if (!confirm("Se borrará esta lista de links. Si ya mandaste alguno, tendrás que mandarles a todos el link nuevo. ¿Continuar?")) return;
+    if (!confirm("Se hará un sorteo distinto. Si ya mandaste el link al grupo, bórralo del chat y manda el nuevo. ¿Continuar?")) return;
     sorteo = null;
     guardarSorteo();
     mostrar();
@@ -903,7 +889,7 @@ const Organizador = (() => {
   /* ---------- Inicio ---------- */
 
   function mostrar(enfocar) {
-    if (sorteo) return mostrarLinks();
+    if (sorteo) return mostrarLink();
     mostrarVista("organizador", enfocar);
   }
 
@@ -912,7 +898,6 @@ const Organizador = (() => {
     $(id).value = datos[id];
     $(id).addEventListener("input", () => { datos[id] = $(id).value; guardarDatos(); });
   }
-  $("yo").addEventListener("change", () => { datos.yo = $("yo").value; $("error-sorteo").hidden = true; guardarDatos(); });
   $("agregar-familia").addEventListener("click", () => {
     const familia = nuevaFamilia();
     datos.familias.push(familia);
@@ -921,12 +906,14 @@ const Organizador = (() => {
   });
   $("sortear").addEventListener("click", realizarSorteo);
   $("descargar").addEventListener("click", descargar);
-  $("abrir-mio").addEventListener("click", () => window.open(sorteo.links.find(l => l.id === sorteo.yo).link, "_blank", "noopener"));
+  $("copiar").addEventListener("click", copiar);
+  $("compartir").addEventListener("click", () => { abriendoWhatsApp = true; setTimeout(() => { abriendoWhatsApp = false; }, 1500); });
+  $("abrir").addEventListener("click", () => window.open(sorteo.link, "_blank", "noopener"));
   $("nuevo-sorteo").addEventListener("click", volverASortear);
   $("ir-prueba").addEventListener("click", () => { location.hash = "prueba"; });
   $("ir-ejemplo").addEventListener("click", () => { location.hash = "ejemplo"; });
   window.addEventListener("beforeunload", e => {
-    if (sorteo && !sorteo.descargado && !abriendoWhatsApp && !$("vista-links").hidden) e.preventDefault();
+    if (sorteo && !sorteo.guardado && !abriendoWhatsApp && !$("vista-links").hidden) e.preventDefault();
   });
   pintarFamilias();
 
@@ -938,6 +925,20 @@ const Organizador = (() => {
 <script>
 "use strict";
 const Participante = (() => {
+  const CLAVE_NOMBRE = "amigo-secreto-nombre-"; // + código: recuerda qué nombre se abrió en este celular
+  const EJEMPLO = "EJEMPLO";
+
+  function leerNombre(s) {
+    try {
+      const i = JSON.parse(localStorage.getItem(CLAVE_NOMBRE + s.codigo));
+      return Number.isInteger(i) && s.personas[i] ? i : null;
+    } catch { return null; }
+  }
+  function guardarNombre(s, i) {
+    if (s.codigo === EJEMPLO) return;
+    try { localStorage.setItem(CLAVE_NOMBRE + s.codigo, i); } catch { /* modo privado: la próxima vez elige de nuevo */ }
+  }
+
   function textoMonto(monto) {
     return /^\d+$/.test(monto) ? "$" + monto.replace(/\B(?=(\d{3})+$)/g, ".") : monto;
   }
@@ -957,20 +958,48 @@ const Participante = (() => {
   const DURACION_APERTURA = 750;
   const conMovimiento = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  function pintarCerrado(r) {
+  function enfocarTitulo() { $("papelito").querySelector("h1").focus({ preventScroll: true }); }
+
+  // Paso 1: cada persona busca su nombre.
+  function pintarNombres(s) {
+    const familias = new Map();
+    s.personas.forEach((p, i) => {
+      if (!familias.has(p.familia)) familias.set(p.familia, []);
+      familias.get(p.familia).push(crear("button", { type: "button", class: "boton",
+        onclick: () => { pintarCerrado(s, i); window.scrollTo(0, 0); enfocarTitulo(); } }, p.nombre));
+    });
+    $("papelito").replaceChildren(crear("div", { class: "cerrado" },
+      crear("h1", { tabindex: "-1" }, "¿Quién eres?"),
+      crear("p", { class: "entrada" }, "Toca solo tu nombre. Lo que les tocó a los demás es secreto."),
+      ...[...familias].map(([familia, botones]) => crear("section", { class: "lista-familia" },
+        crear("h2", {}, nombreFamilia(familia).replace(/^f/, "F")), crear("div", { class: "nombres" }, ...botones)))));
+  }
+
+  function cambiarPersona(s) {
+    if (leerNombre(s) !== null && !confirm("En este celular ya se abrió el regalo de " + s.personas[leerNombre(s)].nombre +
+      ". Elige otro nombre solo si comparten el celular.")) return;
+    pintarNombres(s);
+    window.scrollTo(0, 0);
+    enfocarTitulo();
+  }
+
+  // Paso 2: el regalo cerrado.
+  function pintarCerrado(s, i) {
+    const { nombre } = s.personas[i];
     const boton = crear("button", { type: "button", class: "boton principal" }, "Ver a quién me tocó");
     const cerrado = crear("div", { class: "cerrado" },
-      crear("h1", { tabindex: "-1" }, "Hola " + r.nombre),
-      crear("p", { class: "entrada" }, "Asegúrate de que nadie más esté mirando la pantalla."), boton);
+      crear("h1", { tabindex: "-1" }, "Hola " + nombre),
+      crear("p", { class: "entrada" }, "Asegúrate de que nadie más esté mirando la pantalla."), boton,
+      crear("button", { type: "button", class: "boton discreto otra-persona", onclick: () => cambiarPersona(s) }, "No soy " + nombre));
     cerrado.querySelector("h1").insertAdjacentHTML("afterend", REGALO);
     const abrir = () => {
       if (boton.disabled) return;
       boton.disabled = true;
-      if (!conMovimiento()) return pintarAbierto(r);
+      if (!conMovimiento()) return pintarAbierto(s, i);
       cerrado.classList.add("abriendo");
       setTimeout(() => {
-        if (!cerrado.isConnected) return; // se abrió otro link mientras tanto
-        pintarAbierto(r);
+        if (!cerrado.isConnected) return; // cambió de pantalla mientras tanto
+        pintarAbierto(s, i);
         lanzarConfeti();
       }, DURACION_APERTURA);
     };
@@ -979,20 +1008,22 @@ const Participante = (() => {
     $("papelito").replaceChildren(cerrado);
   }
 
-  // El nombre recién se agrega a la página cuando la persona abre el regalo.
-  function pintarAbierto(r) {
-    const filas = [["Monto máximo", r.monto && textoMonto(r.monto)], ["Fecha", r.fecha && textoFecha(r.fecha)], ["Lugar", r.lugar]]
+  // Paso 3: la carta. El resultado recién se agrega a la página aquí.
+  function pintarAbierto(s, i) {
+    guardarNombre(s, i);
+    const recibe = resultadoDe(s, i);
+    const filas = [["Monto máximo", s.monto && textoMonto(s.monto)], ["Fecha", s.fecha && textoFecha(s.fecha)], ["Lugar", s.lugar]]
       .filter(([, valor]) => valor);
     const carta = crear("div", { class: "carta", tabindex: "-1" }, crear("div", { class: "carta-papel" },
-      crear("h1", {}, "Hola " + r.nombre),
+      crear("h1", {}, "Hola " + s.personas[i].nombre),
       crear("p", { class: "entrada" }, "Te tocó regalarle a:"),
-      crear("p", { class: "tocado" }, r.persona),
-      r.personaFamilia ? crear("p", { class: "suave", style: "margin-top:.4rem" }, nombreFamilia(r.personaFamilia)) : null,
+      crear("p", { class: "tocado" }, recibe.nombre),
+      recibe.familia ? crear("p", { class: "suave", style: "margin-top:.4rem" }, nombreFamilia(recibe.familia)) : null,
       filas.length ? crear("dl", { class: "detalles" },
         ...filas.map(([t, v]) => crear("div", {}, crear("dt", {}, t), crear("dd", {}, v)))) : null,
-      crear("p", { class: "recordatorio" }, "Guarda el secreto. Si se te olvida, vuelve a abrir este mismo link."),
+      crear("p", { class: "recordatorio" }, "Guarda el secreto. Si se te olvida, vuelve a abrir el mismo link."),
       crear("button", { type: "button", class: "boton ancho", style: "margin-top:1.25rem", onclick: () => {
-        pintarCerrado(r);
+        pintarCerrado(s, i);
         $("papelito").querySelector("button").focus();
       } }, "Ocultar")));
     $("papelito").replaceChildren(carta);
@@ -1017,15 +1048,17 @@ const Participante = (() => {
     Promise.allSettled(vuelos).then(() => caja.remove());
   }
 
-  // Misma pantalla con datos inventados, para que quien organiza vea cómo se verá.
+  // Las mismas pantallas con datos inventados, para que quien organiza vea cómo se verán.
   function mostrarEjemplo() {
     mostrarVista("participante");
     $("cinta-prueba").hidden = false;
-    pintarCerrado({ nombre: "Elena", persona: "Hugo", personaFamilia: "",
+    const personas = [["Elena", "Rojas"], ["Tomás", "Rojas"], ["Julia", "Rojas"], ["Marta", "Vidal"], ["Hugo", "Vidal"], ["Raúl", "Lagos"], ["Inés", "Lagos"]]
+      .map(([nombre, familia], id) => ({ id, nombre, familia, familiaId: familia }));
+    pintarNombres({ codigo: EJEMPLO, personas, asignacion: sortear(personas),
       monto: "15000", fecha: new Date().getFullYear() + "-12-24", lugar: "Casa de la abuela" });
     $("pie-papelito").replaceChildren(
       crear("button", { type: "button", class: "boton ancho", onclick: () => { location.hash = ""; } }, "Salir del ejemplo"));
-    $("papelito").querySelector("h1").focus({ preventScroll: true });
+    enfocarTitulo();
   }
 
   async function mostrar(fragmento) {
@@ -1033,19 +1066,20 @@ const Participante = (() => {
     $("pie-papelito").textContent = "";
     mostrarVista("participante");
     try {
-      const r = await abrirFragmento(fragmento);
+      const s = await abrirFragmento(fragmento);
       if (location.hash !== fragmento) return;
-      pintarCerrado(r);
-      $("pie-papelito").append("Código del sorteo: ", crear("span", { class: "codigo" }, r.codigo));
+      const i = leerNombre(s);
+      if (i === null) pintarNombres(s); else pintarCerrado(s, i);
+      $("pie-papelito").append("Código del sorteo: ", crear("span", { class: "codigo" }, s.codigo));
     } catch {
       if (location.hash !== fragmento) return;
       $("papelito").replaceChildren(crear("div", { class: "carta" }, crear("div", { class: "carta-papel" },
         crear("h1", { tabindex: "-1" }, "Este link no se puede abrir"),
         crear("p", { class: "entrada" }, crypto.subtle
-          ? "Parece que llegó incompleto. Pídele a quien organiza el sorteo que te lo mande de nuevo."
+          ? "Parece que llegó incompleto. Pídele a quien organiza el sorteo que lo mande de nuevo."
           : "Este navegador no es compatible. Prueba abriendo el link en Chrome o Safari."))));
     }
-    $("papelito").querySelector("h1").focus({ preventScroll: true });
+    enfocarTitulo();
   }
 
   return { mostrar, mostrarEjemplo };

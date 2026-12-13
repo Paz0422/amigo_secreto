@@ -13,26 +13,23 @@ El repositorio es público, pero no contiene ningún nombre: las familias se esc
 
 ## Hacer el sorteo
 
-1. Abre la dirección publicada. El sorteo real no funciona abriendo el archivo desde tu computador.
-2. Anota las familias, elige quién eres tú y toca **Realizar sorteo**.
-3. Toca **Descargar lista de links** y guarda el archivo.
-4. Toca **Abrir mi link** para comprobar que funciona.
-5. Manda a cada persona su link con **Compartir por WhatsApp** o **Copiar link**.
-
-Conviene hacerlo desde el celular donde tienes WhatsApp.
+1. Abre la dirección publicada, idealmente en el celular donde tienes WhatsApp. El sorteo real no funciona abriendo el archivo desde tu computador.
+2. Anota las familias y toca **Realizar sorteo**.
+3. Toca **Compartir por WhatsApp** y elige el grupo familiar. Es un solo link para todos.
+4. Cada persona abre el link, toca su nombre y descubre a quién le tocó. Tú también.
 
 ## Cómo funciona
 
-El sorteo se hace una sola vez, completo, cuando tocas **Realizar sorteo**. Cada link ya lleva su resultado adentro, así que da lo mismo en qué orden o qué día los abran. Cada persona puede volver a abrir el suyo y siempre verá lo mismo.
+El sorteo se hace una sola vez, completo, cuando tocas **Realizar sorteo**. El link ya lleva todos los resultados cifrados, así que da lo mismo en qué orden o qué día lo abran. Cada persona puede volver a abrirlo y siempre verá lo mismo.
 
 ## Cuidados
 
-- **Quien tenga un link puede ver ese resultado.** No abras los de los demás ni compartas el archivo descargado, y no lo subas a GitHub.
-- **Si sorteas de nuevo, manda los links nuevos a todos.** Los anteriores siguen abriéndose. Para saber si alguien tiene uno viejo, compara el código del sorteo.
-- **No borres ni cambies el nombre del repositorio** hasta después del intercambio, porque los links dejarían de funcionar.
+- **Se basa en la confianza.** El link no sabe quién lo abre, así que alguien podría tocar el nombre de otra persona.
+- **Si sorteas de nuevo, borra el link anterior del chat.** Seguiría abriéndose con los resultados viejos. Todos deben ver el mismo código de sorteo.
+- **No borres, ocultes ni cambies el nombre del repositorio** hasta después del intercambio, porque el link dejaría de funcionar.
 
 ## Probar
 
-- **Ver lo que verán los demás:** botón al final de la página. Muestra la pantalla de un participante con nombres inventados.
+- **Ver lo que verán los demás:** botón al final de la página. Muestra lo que aparece al abrir el link, con nombres inventados.
 - **Modo prueba:** botón al final de la página. Usa familias inventadas y muestra la tabla completa. Funciona también abriendo el archivo local.
 - **Pruebas automáticas:** `node test.js` (Node 20 o superior, sin instalar nada). Prueba el mismo código que está en `index.html`.
