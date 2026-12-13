@@ -143,6 +143,15 @@ prueba("Los links abren bien, miden lo mismo y no revelan nombres", async () => 
   return "    Largo de cada link: " + links[0].link.length + " caracteres";
 });
 
+prueba("La familia de quien recibe solo aparece si el nombre se repite", async () => {
+  const personas = [["María", "Rojas"], ["maria", "Vidal"], ["Hugo", "Rojas"], ["Elena", "Vidal"]]
+    .map(([nombre, familia], i) => ({ id: String(i), nombre, familiaId: familia, familia }));
+  const links = await crearLinks(personas, [1, 2, 3, 0], { monto: "", fecha: "", lugar: "" }, "K7F2", "https://ejemplo.cl/");
+  const leidos = await Promise.all(links.map(l => abrirFragmento(new URL(l.link).hash)));
+  assert.deepEqual(leidos.map(l => [l.persona, l.personaFamilia]),
+    [["maria", "Vidal"], ["Hugo", ""], ["Elena", ""], ["María", "Rojas"]]);
+});
+
 prueba("El mensaje de WhatsApp es el acordado", () => {
   assert.equal(mensajeWhatsApp("Ana", "https://x.cl/#a"),
     "Hola Ana! 🎄 Este es tu link del amigo secreto familiar. Ábrelo cuando estés solo/a, no se lo muestres a nadie 🤫 https://x.cl/#a");

@@ -145,10 +145,14 @@ body.participante .carta :focus-visible { outline-color: var(--foco); }
 @media (min-width: 44rem) { .paisaje { height: 45vw; bottom: -22vw; } }
 .copo { position: absolute; top: 0; border-radius: 50%; background: #fff; }
 
+/* Franja propia para el trineo: pasa sobre el saludo, nunca detrás del texto. */
+.cielo { position: relative; left: 50%; width: 100vw; height: 6rem; padding: .625rem 0; margin: 0 0 .25rem -50vw; overflow: hidden; pointer-events: none; }
+.trineo { display: block; height: 100%; margin: 0 auto; overflow: visible; }
+
 .cerrado { text-align: center; color: #fff; }
 .cerrado h1, .cerrado p, .pie-papelito { text-shadow: 0 0 4px var(--noche), 0 1px 10px var(--noche); }
 .cerrado h1 { font-size: 2.75rem; color: #fff; }
-.regalo { display: block; width: min(15rem, 62vw); margin: 1.75rem auto 1rem; overflow: visible; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.regalo { display: block; width: min(15rem, 62vw, 30vh); margin: 1.75rem auto 1rem; overflow: visible; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .regalo g { transform-box: view-box; }
 .regalo .caja { transform-origin: 110px 200px; }
 .regalo .tapa { transform-origin: 30px 98px; }
@@ -177,6 +181,12 @@ body.participante .carta :focus-visible { outline-color: var(--foco); }
 /* Solo transform y opacity, para que sea fluido en celulares sencillos. */
 @media (prefers-reduced-motion: no-preference) {
   .copo { animation: nevar linear infinite; }
+  .trineo { margin: 0; animation: volar 15s linear .5s infinite backwards; }
+  .vaiven { animation: flotar 1.1s ease-in-out infinite alternate; }
+  .vaiven:nth-of-type(3) { animation-delay: -.5s; }
+  .vaiven:nth-of-type(4) { animation-delay: -.9s; }
+  .chispa { animation: titilar .5s ease-in-out infinite alternate; }
+  .chispa:nth-child(even) { animation-delay: -.5s; }
   .participante .luz { animation: titilar 2.8s ease-in-out infinite alternate; }
   .participante .luz:nth-of-type(even) { animation-delay: -2.8s; }
   .regalo .caja { animation: inquieto 4.5s var(--mover) 1.2s infinite; }
@@ -188,6 +198,9 @@ body.participante .carta :focus-visible { outline-color: var(--foco); }
 }
 @media (prefers-reduced-motion: reduce) { .carta { animation: fundido .2s ease both; } }
 @keyframes nevar { from { transform: translate3d(0, -12px, 0); } to { transform: translate3d(var(--viento), 102vh, 0); } }
+/* Cruza en 9 segundos y descansa fuera de la pantalla antes de volver. */
+@keyframes volar { from { transform: translate(-100%, 8px); } 60%, 100% { transform: translate(100vw, -8px); } }
+@keyframes flotar { from { transform: translateY(-2px); } to { transform: translateY(2px); } }
 @keyframes titilar { from { opacity: 1; } to { opacity: .55; } }
 @keyframes inquieto { 0%, 14%, 100% { transform: none; } 3%, 9% { transform: rotate(-2.5deg); } 6%, 12% { transform: rotate(2.5deg); } }
 @keyframes sacudir { 0%, 100% { transform: none; } 20%, 60% { transform: rotate(-4deg); } 40%, 80% { transform: rotate(4deg); } }
@@ -321,6 +334,34 @@ tr.misma { background: var(--fila-amarilla); }
 
   <!-- 3. Participante -->
   <div id="vista-participante" hidden>
+    <div class="cielo" aria-hidden="true">
+      <svg class="trineo" viewBox="-36 0 276 80">
+        <g fill="#F0C65B"><circle class="chispa" cx="-6" cy="60" r="2.4"/><circle class="chispa" cx="-16" cy="50" r="1.8"/><circle class="chispa" cx="-22" cy="66" r="2"/><circle class="chispa" cx="-31" cy="57" r="1.4"/></g>
+        <g class="vaiven">
+          <path fill="#B98A4E" d="M16 36 Q8 14 26 12 Q24 6 30 6 Q36 6 33 12 Q50 16 44 42Z"/>
+          <path fill="none" stroke="#8A5A36" stroke-width="2" d="M25 13 H34"/>
+          <path fill="#D8344C" d="M42 48 Q42 25 58 25 Q74 25 74 48Z"/>
+          <circle fill="#F3C9A5" cx="61" cy="18" r="7.5"/><circle fill="#17251E" cx="64.500" cy="17.500" r="1.1"/>
+          <path fill="#fff" d="M53 17 Q52 33 62 34 Q71 32 69 21 Q62 25 58 17Z"/>
+          <path fill="#D8344C" d="M52 14 Q50 7 41 10 Q45 0 56 2 Q67 4 69 14Z"/>
+          <rect fill="#fff" x="51" y="11.500" width="19.500" height="4.800" rx="2.400"/><circle fill="#fff" cx="40.500" cy="10.500" r="3.200"/>
+          <path fill="none" stroke="#D8344C" stroke-width="6.500" stroke-linecap="round" d="M64 35 L76 35"/>
+          <path fill="none" stroke="#fff" stroke-width="3" d="M78 31 V39"/><circle fill="#1E4A38" cx="82" cy="35" r="3.400"/>
+          <path fill="#B92C45" stroke="#F0C65B" stroke-width="2" stroke-linejoin="round" d="M9 27 Q5 62 25 62 H73 Q91 62 95 36 Q84 45 62 44 Q34 43 27 30 Q19 18 9 27Z"/>
+          <path fill="none" stroke="#F0C65B" stroke-width="3.500" stroke-linecap="round" d="M8 71 H82 Q99 71 98 59 M28 62 V71 M68 62 V71"/>
+        </g>
+        <path fill="none" stroke="#F0C65B" stroke-width="1.500" d="M82 35 Q112 50 148 40 Q180 46 208 36"/>
+        <g class="vaiven"><g id="reno" transform="translate(140 44)">
+          <path fill="none" stroke="#8F6039" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round" d="M-10 4 L-18 13 L-26 12 M-7 5 L-13 16 L-20 20 M9 4 L19 10 L25 18 M6 5 L13 14 L16 23"/>
+          <ellipse fill="#B9814F" rx="16" ry="8"/><circle fill="#fff" cx="-16" cy="-4" r="3"/>
+          <path fill="#B9814F" d="M5 -4 L16 -21 L24 -16 L15 4Z"/>
+          <ellipse fill="#B9814F" cx="25" cy="-18" rx="8.500" ry="5" transform="rotate(16 25 -18)"/>
+          <path fill="none" stroke="#E8D3B0" stroke-width="2" stroke-linecap="round" d="M18 -23 L14 -37 M16 -30 L9 -34 M21 -23 L23 -36 M22 -30 L28 -35"/>
+          <circle fill="#17251E" cx="25.500" cy="-20" r="1.200"/><path fill="none" stroke="#D8344C" stroke-width="3" d="M9 -10 L18 -3"/>
+        </g></g>
+        <g class="vaiven"><use href="#reno" x="60" y="-4"/><circle fill="#FF5A5A" cx="233" cy="24" r="3.400"/></g>
+      </svg>
+    </div>
     <div class="papelito" id="papelito"></div>
     <p class="pie-papelito" id="pie-papelito"></p>
   </div>
@@ -511,12 +552,20 @@ async function abrirFragmento(fragmento) {
   return { nombre, familia, persona, personaFamilia, monto, fecha, lugar, codigo };
 }
 
+// Iguala mayúsculas, tildes y espacios: "José" y " jose" cuentan como el mismo nombre.
+function comparable(texto) {
+  return texto.trim().replace(/\s+/g, " ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
 // Crea un link por persona y comprueba que cada uno se abra bien antes de entregarlos.
 // Todos miden lo mismo: si no, un link más largo delataría un nombre más largo.
 async function crearLinks(participantes, asignacion, detalles, codigo, base) {
+  const nombres = participantes.map(p => comparable(p.nombre));
   const textos = participantes.map((da, i) => {
     const recibe = participantes[asignacion[i]];
-    return JSON.stringify([da.nombre, da.familia, recibe.nombre, recibe.familia,
+    // La familia de quien recibe solo se incluye si hay otra persona con el mismo nombre.
+    const repetido = nombres.filter(n => n === nombres[asignacion[i]]).length > 1;
+    return JSON.stringify([da.nombre, da.familia, recibe.nombre, repetido ? recibe.familia : "",
       detalles.monto, detalles.fecha, detalles.lugar, codigo]);
   });
   const datos = textos.map(t => new TextEncoder().encode(t));
@@ -641,7 +690,6 @@ const Organizador = (() => {
   }
 
   const limpio = texto => texto.trim().replace(/\s+/g, " ");
-  const comparable = texto => limpio(texto).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
   // Las filas vacías no cuentan.
   function participantes() {
@@ -939,7 +987,7 @@ const Participante = (() => {
       crear("h1", {}, "Hola " + r.nombre),
       crear("p", { class: "entrada" }, "Te tocó regalarle a:"),
       crear("p", { class: "tocado" }, r.persona),
-      crear("p", { class: "suave", style: "margin-top:.4rem" }, nombreFamilia(r.personaFamilia)),
+      r.personaFamilia ? crear("p", { class: "suave", style: "margin-top:.4rem" }, nombreFamilia(r.personaFamilia)) : null,
       filas.length ? crear("dl", { class: "detalles" },
         ...filas.map(([t, v]) => crear("div", {}, crear("dt", {}, t), crear("dd", {}, v)))) : null,
       crear("p", { class: "recordatorio" }, "Guarda el secreto. Si se te olvida, vuelve a abrir este mismo link."),
@@ -973,7 +1021,7 @@ const Participante = (() => {
   function mostrarEjemplo() {
     mostrarVista("participante");
     $("cinta-prueba").hidden = false;
-    pintarCerrado({ nombre: "Elena", persona: "Hugo", personaFamilia: "Vidal",
+    pintarCerrado({ nombre: "Elena", persona: "Hugo", personaFamilia: "",
       monto: "15000", fecha: new Date().getFullYear() + "-12-24", lugar: "Casa de la abuela" });
     $("pie-papelito").replaceChildren(
       crear("button", { type: "button", class: "boton ancho", onclick: () => { location.hash = ""; } }, "Salir del ejemplo"));
